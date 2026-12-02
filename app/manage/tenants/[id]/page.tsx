@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ErrorBanner } from '@/components/error-banner'
+import { EditSection } from '@/components/edit-section'
 import { dangerClass } from '@/components/form-styles'
 import { TenantForm } from '@/components/tenant-form'
 import { getManageTree } from '@/db/queries'
@@ -49,21 +50,29 @@ export default async function ManageTenantPage({
         <p className="text-base text-gray-600">
           {unit.label} · {property.name}
         </p>
-        {tenant.moveOutDate ? (
-          <p className="text-base text-gray-600">
-            {dict.movedOutOn}: {formatDate(tenant.moveOutDate, lang)}
-          </p>
-        ) : null}
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-base">
+          <div>
+            <dt className="text-sm text-gray-500">{dict.phone}</dt>
+            <dd className="font-semibold">{tenant.phone ?? '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-gray-500">{dict.moveInDate}</dt>
+            <dd className="font-semibold">{formatDate(tenant.moveInDate, lang)}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-gray-500">{dict.movedOutOn}</dt>
+            <dd className="font-semibold">
+              {tenant.moveOutDate ? formatDate(tenant.moveOutDate, lang) : '—'}
+            </dd>
+          </div>
+        </dl>
       </div>
 
       <ErrorBanner message={errorMessage(query.error, dict)} />
 
-      <details className="rounded-xl border border-gray-200 bg-white p-4">
-        <summary className="cursor-pointer text-lg font-semibold">{dict.edit}</summary>
-        <div className="mt-4">
-          <TenantForm lang={lang} unitId={unit.id} today={todayISO()} tenant={tenant} />
-        </div>
-      </details>
+      <EditSection label={dict.edit} open>
+        <TenantForm lang={lang} unitId={unit.id} today={todayISO()} tenant={tenant} />
+      </EditSection>
 
       <div className="flex flex-col gap-3">
         {tenant.moveOutDate === null ? (

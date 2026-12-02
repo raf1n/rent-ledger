@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ErrorBanner } from '@/components/error-banner'
+import { EditSection } from '@/components/edit-section'
 import { dangerClass } from '@/components/form-styles'
 import { PropertyForm } from '@/components/property-form'
 import { UnitForm } from '@/components/unit-form'
@@ -41,12 +42,9 @@ export default async function PropertyPage({
 
       <ErrorBanner message={errorMessage(query.error, dict)} />
 
-      <details className="rounded-xl border border-gray-200 bg-white p-4">
-        <summary className="cursor-pointer text-lg font-semibold">{dict.edit}</summary>
-        <div className="mt-4">
-          <PropertyForm lang={lang} property={property} />
-        </div>
-      </details>
+      <EditSection label={dict.edit}>
+        <PropertyForm lang={lang} property={property} />
+      </EditSection>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{dict.unit}</h2>
