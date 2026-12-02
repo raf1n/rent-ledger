@@ -47,6 +47,65 @@ function statusFor(month: string, todayMonth: string, paid: number, balance: num
   return 'unpaid'
 }
 
+export type TenantState = 'paid_up' | 'current_only' | 'behind'
+
+export interface LedgerSummary {
+  monthsBehind: number
+  totalDue: number
+  currentMonthDue: number
+  lastPaidOn: string | null
+  state: TenantState
+  oldestUnpaidMonth: string | null
+}
+
+export function summariseLedger(rows: LedgerRow[], today: string): LedgerSummary {
+  const todayMonth = monthOf(today)
+  let monthsBehind = 0
+  let totalDue = 0
+  let currentMonthDue = 0
+  let lastPaidOn: string | null = null
+  let oldestUnpaidMonth: string | null = null
+
+  for (const row of rows) {
+    totalDue += row.balance
+    if (row.month === todayMonth) currentMonthDue = row.balance
+
+    if (row.balance > 0) {
+      if (compareMonths(row.month, todayMonth) < 0) monthsBehind += 1
+      if (oldestUnpaidMonth === null || row.month < oldestUnpaidMonth) oldestUnpaidMonth = row.month
+    }
+
+    if (row.paidOn !== null && (lastPaidOn === null || row.paidOn > lastPaidOn)) {
+      lastPaidOn = row.paidOn
+    }
+  }
+
+  const state: TenantState =
+    monthsBehind > 0 ? 'behind' : totalDue > 0 ? 'current_only' : 'paid_up'
+
+  return { monthsBehind, totalDue, currentMonthDue, lastPaidOn, state, oldestUnpaidMonth }
+}
+
+export interface OverdueSortable {
+  monthsBehind: number
+  oldestUnpaidMonth: string | null
+  totalDue: number
+}
+
+export function sortByOverdue<T extends OverdueSortable>(entries: T[]): T[] {
+  return [...entries].sort((a, b) => {
+    if (a.monthsBehind !== b.monthsBehind) return b.monthsBehind - a.monthsBehind
+
+    if (a.oldestUnpaidMonth !== b.oldestUnpaidMonth) {
+      if (a.oldestUnpaidMonth === null) return 1
+      if (b.oldestUnpaidMonth === null) return -1
+      return a.oldestUnpaidMonth < b.oldestUnpaidMonth ? -1 : 1
+    }
+
+    return b.totalDue - a.totalDue
+  })
+}
+
 export function buildTenantLedger(input: LedgerInput): LedgerRow[] {
   const todayMonth = monthOf(input.today)
   const firstMonth = monthOf(input.moveInDate)

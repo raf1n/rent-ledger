@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildTenantLedger, isPaymentLate, type LedgerPayment } from './rent-ledger'
+import {
+  buildTenantLedger,
+  isPaymentLate,
+  sortByOverdue,
+  summariseLedger,
+  type LedgerPayment,
+} from './rent-ledger'
 
 const pay = (id: number, amount: number, forMonth: string, paidOn: string): LedgerPayment => ({
   id,
@@ -132,5 +138,96 @@ describe('buildTenantLedger', () => {
         today: '2026-12-02',
       }),
     ).toEqual([])
+  })
+})
+
+const rowsFor = (payments: LedgerPayment[], today = '2026-12-02') =>
+  buildTenantLedger({
+    monthlyRent: 10000,
+    moveInDate: '2026-10-01',
+    moveOutDate: null,
+    payments,
+    today,
+  })
+
+describe('summariseLedger', () => {
+  it('counts only elapsed unpaid months as behind', () => {
+    expect(summariseLedger(rowsFor([]), '2026-12-02')).toEqual({
+      monthsBehind: 2,
+      totalDue: 30000,
+      currentMonthDue: 10000,
+      lastPaidOn: null,
+      state: 'behind',
+      oldestUnpaidMonth: '2026-10',
+    })
+  })
+
+  it('does not mark a tenant behind for an unpaid current month', () => {
+    const paid = [
+      pay(1, 10000, '2026-10', '2026-10-03'),
+      pay(2, 10000, '2026-11', '2026-11-03'),
+    ]
+    expect(summariseLedger(rowsFor(paid), '2026-12-02')).toMatchObject({
+      monthsBehind: 0,
+      totalDue: 10000,
+      currentMonthDue: 10000,
+      state: 'current_only',
+      oldestUnpaidMonth: '2026-12',
+    })
+  })
+
+  it('reports paid up and the most recent paid date', () => {
+    const paid = ['2026-10', '2026-11', '2026-12'].map((month, index) =>
+      pay(index + 1, 10000, month, `${month}-03`),
+    )
+    expect(summariseLedger(rowsFor(paid), '2026-12-02')).toEqual({
+      monthsBehind: 0,
+      totalDue: 0,
+      currentMonthDue: 0,
+      lastPaidOn: '2026-12-03',
+      state: 'paid_up',
+      oldestUnpaidMonth: null,
+    })
+  })
+
+  it('counts a partial elapsed month as behind', () => {
+    const summary = summariseLedger(
+      rowsFor([pay(1, 4000, '2026-10', '2026-10-03')]),
+      '2026-12-02',
+    )
+    expect(summary).toMatchObject({
+      monthsBehind: 2,
+      totalDue: 26000,
+      oldestUnpaidMonth: '2026-10',
+    })
+  })
+})
+
+describe('sortByOverdue', () => {
+  it('orders by months behind, then oldest debt, then amount', () => {
+    const input = [
+      { name: 'a', monthsBehind: 0, oldestUnpaidMonth: '2026-12', totalDue: 10000 },
+      { name: 'b', monthsBehind: 2, oldestUnpaidMonth: '2026-10', totalDue: 20000 },
+      { name: 'c', monthsBehind: 2, oldestUnpaidMonth: '2026-09', totalDue: 10000 },
+      { name: 'd', monthsBehind: 2, oldestUnpaidMonth: '2026-09', totalDue: 5000 },
+    ]
+    expect(sortByOverdue(input).map((entry) => entry.name)).toEqual(['c', 'd', 'b', 'a'])
+  })
+
+  it('does not mutate the input', () => {
+    const input = [
+      { name: 'a', monthsBehind: 0, oldestUnpaidMonth: null, totalDue: 10000 },
+      { name: 'b', monthsBehind: 1, oldestUnpaidMonth: '2026-09', totalDue: 10000 },
+    ]
+    sortByOverdue(input)
+    expect(input.map((entry) => entry.name)).toEqual(['a', 'b'])
+  })
+
+  it('puts entries with no unpaid month last', () => {
+    const input = [
+      { name: 'clear', monthsBehind: 0, oldestUnpaidMonth: null, totalDue: 0 },
+      { name: 'owed', monthsBehind: 0, oldestUnpaidMonth: '2026-12', totalDue: 5000 },
+    ]
+    expect(sortByOverdue(input).map((entry) => entry.name)).toEqual(['owed', 'clear'])
   })
 })
