@@ -42,7 +42,7 @@ export default async function PropertyPage({
 
       <ErrorBanner message={errorMessage(query.error, dict)} />
 
-      <EditSection label={dict.edit}>
+      <EditSection label={dict.editProperty}>
         <PropertyForm lang={lang} property={property} />
       </EditSection>
 

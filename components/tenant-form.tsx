@@ -100,7 +100,7 @@ export function TenantForm({
       <FieldError message={errorMessage(state.errors._form, dict)} />
 
       <button type="submit" disabled={pending} className={submitClass}>
-        {dict.save}
+        {tenant ? dict.saveChanges : dict.add}
       </button>
     </form>
   )

@@ -69,7 +69,7 @@ export function PropertyForm({ lang, property }: { lang: Lang; property?: Proper
       </div>
 
       <button type="submit" disabled={pending} className={submitClass}>
-        {dict.save}
+        {property ? dict.saveChanges : dict.add}
       </button>
     </form>
   )

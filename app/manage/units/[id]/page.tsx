@@ -52,7 +52,7 @@ export default async function UnitPage({
 
       <ErrorBanner message={errorMessage(query.error, dict)} />
 
-      <EditSection label={dict.edit}>
+      <EditSection label={dict.editUnit}>
         <UnitForm lang={lang} propertyId={property.id} unit={unit} />
       </EditSection>
 

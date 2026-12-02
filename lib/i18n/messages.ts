@@ -7,9 +7,12 @@ const bnMessages = {
   manage: 'ব্যবস্থাপনা',
 
   save: 'সংরক্ষণ করুন',
+  saveChanges: 'পরিবর্তন সংরক্ষণ করুন',
   cancel: 'বাতিল',
   add: 'যোগ করুন',
-  edit: 'সম্পাদনা',
+  editProperty: 'বাড়ির তথ্য পরিবর্তন',
+  editUnit: 'রুমের তথ্য পরিবর্তন',
+  editTenant: 'ভাড়াটিয়ার তথ্য পরিবর্তন',
   delete: 'মুছে ফেলুন',
   back: 'ফিরে যান',
 
@@ -120,9 +123,12 @@ export const en: Dict = {
   manage: 'Manage',
 
   save: 'Save',
+  saveChanges: 'Save changes',
   cancel: 'Cancel',
   add: 'Add',
-  edit: 'Edit',
+  editProperty: 'Edit property',
+  editUnit: 'Edit unit',
+  editTenant: 'Edit tenant',
   delete: 'Delete',
   back: 'Back',
 

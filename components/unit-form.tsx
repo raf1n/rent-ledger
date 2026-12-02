@@ -61,7 +61,7 @@ export function UnitForm({
       </div>
 
       <button type="submit" disabled={pending} className={submitClass}>
-        {dict.save}
+        {unit ? dict.saveChanges : dict.add}
       </button>
     </form>
   )

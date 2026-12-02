@@ -60,7 +60,7 @@ export default async function ManageTenantPage({
             <dd className="font-semibold">{formatDate(tenant.moveInDate, lang)}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">{dict.movedOutOn}</dt>
+            <dt className="text-sm text-gray-500">{dict.moveOutDate}</dt>
             <dd className="font-semibold">
               {tenant.moveOutDate ? formatDate(tenant.moveOutDate, lang) : '—'}
             </dd>
@@ -70,7 +70,7 @@ export default async function ManageTenantPage({
 
       <ErrorBanner message={errorMessage(query.error, dict)} />
 
-      <EditSection label={dict.edit} open>
+      <EditSection label={dict.editTenant}>
         <TenantForm lang={lang} unitId={unit.id} today={todayISO()} tenant={tenant} />
       </EditSection>
 
