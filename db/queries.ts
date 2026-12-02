@@ -28,6 +28,7 @@ export interface DashboardEntry {
   propertyName: string
   unitLabel: string
   monthlyRent: number
+  moveOutDate: string | null
   summary: LedgerSummary
 }
 
@@ -150,6 +151,7 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
       propertyName: row.propertyName,
       unitLabel: row.unitLabel,
       monthlyRent: row.monthlyRent,
+      moveOutDate: row.moveOutDate,
       summary: ledgerFor(row, grouped).summary,
     }))
   }

@@ -59,6 +59,7 @@ const bnMessages = {
   ledgerStatus: 'অবস্থা',
   noPaymentsYet: 'এখনও কোনো পেমেন্ট নেই',
   deletePayment: 'পেমেন্ট মুছুন',
+  payments: 'পেমেন্ট',
 
   paymentTitle: 'টাকা জমা করুন',
   amountHint: 'টাকার অঙ্ক লিখুন',
@@ -169,6 +170,7 @@ export const en: Dict = {
   ledgerStatus: 'Status',
   noPaymentsYet: 'No payments yet',
   deletePayment: 'Delete payment',
+  payments: 'payments',
 
   paymentTitle: 'Record payment',
   amountHint: 'Enter an amount',
