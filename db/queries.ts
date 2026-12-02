@@ -57,6 +57,7 @@ export interface ManageTenant {
   phone: string | null
   moveInDate: string
   moveOutDate: string | null
+  paymentCount: number
 }
 
 export interface ManageUnit {
@@ -214,6 +215,14 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
     const propertyRows = await database.select().from(properties).orderBy(asc(properties.id))
     const unitRows = await database.select().from(units).orderBy(asc(units.id))
     const tenantRows = await database.select().from(tenants).orderBy(asc(tenants.id))
+    const paymentRows = await database
+      .select({ tenantId: payments.tenantId })
+      .from(payments)
+
+    const paymentsByTenant = new Map<number, number>()
+    for (const payment of paymentRows) {
+      paymentsByTenant.set(payment.tenantId, (paymentsByTenant.get(payment.tenantId) ?? 0) + 1)
+    }
 
     const tenantsByUnit = new Map<number, ManageTenant[]>()
     for (const tenant of tenantRows) {
@@ -223,6 +232,7 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
         phone: tenant.phone,
         moveInDate: tenant.moveInDate,
         moveOutDate: tenant.moveOutDate,
+        paymentCount: paymentsByTenant.get(tenant.id) ?? 0,
       }
       const list = tenantsByUnit.get(tenant.unitId)
       if (list) list.push(entry)

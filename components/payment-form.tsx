@@ -2,44 +2,12 @@
 
 import { useActionState, useState } from 'react'
 import { recordPayment, type PaymentFormState } from '@/app/pay/actions'
+import { FieldError } from '@/components/field-error'
 import type { TenantOption } from '@/db/queries'
-import { formatMonth, formatTaka, translate, type Dict, type Lang } from '@/lib/i18n'
+import { formatMonth, formatTaka, translate, type Lang } from '@/lib/i18n'
+import { errorMessage } from '@/lib/i18n/errors'
 
 const initialState: PaymentFormState = { errors: {} }
-
-function errorText(code: string | undefined, dict: Dict): string | null {
-  if (!code) return null
-  switch (code) {
-    case 'tenant_required':
-      return dict.errorRequired
-    case 'amount_required':
-    case 'amount_invalid':
-      return dict.errorAmountInvalid
-    case 'month_invalid':
-      return dict.errorMonthInvalid
-    case 'month_outside_tenancy':
-      return dict.errorMonthOutsideTenancy
-    case 'month_after_current':
-      return dict.errorMonthAfterCurrent
-    case 'date_invalid':
-      return dict.errorDateInvalid
-    case 'date_after_month':
-      return dict.errorDateAfterMonth
-    case 'note_too_long':
-      return dict.errorNoteTooLong
-    default:
-      return dict.errorUnknown
-  }
-}
-
-function FieldError({ message }: { message: string | null }) {
-  if (!message) return null
-  return (
-    <p role="alert" className="text-sm font-medium text-overdue">
-      {message}
-    </p>
-  )
-}
 
 export function PaymentForm({
   options,
@@ -115,7 +83,7 @@ export function PaymentForm({
             </option>
           ))}
         </select>
-        <FieldError message={errorText(state.errors.tenantId, dict)} />
+        <FieldError message={errorMessage(state.errors.tenantId, dict)} />
         {selected ? (
           <p className="text-sm text-gray-600">
             {dict.monthlyRent}: {formatTaka(selected.monthlyRent, lang)}
@@ -136,7 +104,7 @@ export function PaymentForm({
           placeholder={dict.amountHint}
           className="h-14 rounded-xl border border-gray-300 px-4 text-xl font-semibold outline-none focus:border-overdue"
         />
-        <FieldError message={errorText(state.errors.amount, dict)} />
+        <FieldError message={errorMessage(state.errors.amount, dict)} />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -156,7 +124,7 @@ export function PaymentForm({
             </option>
           ))}
         </select>
-        <FieldError message={errorText(state.errors.forMonth, dict)} />
+        <FieldError message={errorMessage(state.errors.forMonth, dict)} />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -172,7 +140,7 @@ export function PaymentForm({
           onChange={(event) => setPaidOn(event.target.value)}
           className="h-14 rounded-xl border border-gray-300 px-4 text-base outline-none focus:border-overdue"
         />
-        <FieldError message={errorText(state.errors.paidOn, dict)} />
+        <FieldError message={errorMessage(state.errors.paidOn, dict)} />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -187,7 +155,7 @@ export function PaymentForm({
           placeholder={dict.notePlaceholder}
           className="rounded-xl border border-gray-300 px-4 py-3 text-base outline-none focus:border-overdue"
         />
-        <FieldError message={errorText(state.errors.note, dict)} />
+        <FieldError message={errorMessage(state.errors.note, dict)} />
       </div>
 
       <button

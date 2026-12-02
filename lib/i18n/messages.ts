@@ -95,6 +95,7 @@ const bnMessages = {
   errorMonthAfterCurrent: 'ভবিষ্যতের মাসের ভাড়া নেওয়া যায় না',
   errorDateInvalid: 'সঠিক তারিখ দিন',
   errorDateAfterMonth: 'যে মাসের ভাড়া, তার আগে তারিখ হতে পারে না',
+  errorMoveOutBeforeMoveIn: 'ওঠার শেষ তারিখ ওঠার তারিখের আগে হতে পারে না',
   errorNoteTooLong: 'নোট ২০০ অক্ষরের বেশি হতে পারে না',
   errorUnknown: 'কিছু একটা ভুল হয়েছে',
 
@@ -206,6 +207,7 @@ export const en: Dict = {
   errorMonthAfterCurrent: 'Cannot record rent for a future month',
   errorDateInvalid: 'Enter a valid date',
   errorDateAfterMonth: 'Cannot be earlier than the rent month',
+  errorMoveOutBeforeMoveIn: 'Move-out cannot be before move-in',
   errorNoteTooLong: 'Note cannot exceed 200 characters',
   errorUnknown: 'Something went wrong',
 
