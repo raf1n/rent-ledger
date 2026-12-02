@@ -1,0 +1,261 @@
+import { asc, eq } from 'drizzle-orm'
+import { todayISO } from '../lib/dates'
+import {
+  buildTenantLedger,
+  sortByOverdue,
+  summariseLedger,
+  type LedgerPayment,
+  type LedgerRow,
+  type LedgerSummary,
+} from '../lib/rent-ledger'
+import { db, type AppDb } from './client'
+import { payments, properties, tenants, units } from './schema'
+
+export interface TenantOption {
+  id: number
+  name: string
+  unitLabel: string
+  propertyName: string
+  monthlyRent: number
+  moveInDate: string
+  moveOutDate: string | null
+  oldestUnpaidMonth: string | null
+}
+
+export interface DashboardEntry {
+  tenantId: number
+  tenantName: string
+  propertyName: string
+  unitLabel: string
+  monthlyRent: number
+  summary: LedgerSummary
+}
+
+export interface OutstandingEntry extends DashboardEntry {
+  monthsBehind: number
+  totalDue: number
+  oldestUnpaidMonth: string | null
+}
+
+export interface TenantLedgerView {
+  tenantId: number
+  tenantName: string
+  phone: string | null
+  propertyName: string
+  unitLabel: string
+  monthlyRent: number
+  moveInDate: string
+  moveOutDate: string | null
+  rows: LedgerRow[]
+  summary: LedgerSummary
+}
+
+export interface ManageTenant {
+  id: number
+  name: string
+  phone: string | null
+  moveInDate: string
+  moveOutDate: string | null
+}
+
+export interface ManageUnit {
+  id: number
+  label: string
+  monthlyRent: number
+  tenants: ManageTenant[]
+}
+
+export interface ManageProperty {
+  id: number
+  name: string
+  type: 'building' | 'tin_shed'
+  address: string
+  units: ManageUnit[]
+}
+
+interface TenantRow {
+  tenantId: number
+  tenantName: string
+  phone: string | null
+  moveInDate: string
+  moveOutDate: string | null
+  unitId: number
+  unitLabel: string
+  monthlyRent: number
+  propertyId: number
+  propertyName: string
+}
+
+export function makeQueries(database: AppDb = db, fixedToday?: string) {
+  const today = () => fixedToday ?? todayISO()
+
+  async function loadTenants(): Promise<TenantRow[]> {
+    return database
+      .select({
+        tenantId: tenants.id,
+        tenantName: tenants.name,
+        phone: tenants.phone,
+        moveInDate: tenants.moveInDate,
+        moveOutDate: tenants.moveOutDate,
+        unitId: units.id,
+        unitLabel: units.label,
+        monthlyRent: units.monthlyRent,
+        propertyId: properties.id,
+        propertyName: properties.name,
+      })
+      .from(tenants)
+      .innerJoin(units, eq(tenants.unitId, units.id))
+      .innerJoin(properties, eq(units.propertyId, properties.id))
+      .orderBy(asc(tenants.name))
+  }
+
+  async function loadPayments(): Promise<Map<number, LedgerPayment[]>> {
+    const rows = await database.select().from(payments)
+    const grouped = new Map<number, LedgerPayment[]>()
+
+    for (const row of rows) {
+      const list = grouped.get(row.tenantId)
+      const payment: LedgerPayment = {
+        id: row.id,
+        amount: row.amount,
+        forMonth: row.forMonth,
+        paidOn: row.paidOn,
+        note: row.note,
+      }
+      if (list) list.push(payment)
+      else grouped.set(row.tenantId, [payment])
+    }
+
+    return grouped
+  }
+
+  function ledgerFor(row: TenantRow, grouped: Map<number, LedgerPayment[]>) {
+    const rows = buildTenantLedger({
+      monthlyRent: row.monthlyRent,
+      moveInDate: row.moveInDate,
+      moveOutDate: row.moveOutDate,
+      payments: grouped.get(row.tenantId) ?? [],
+      today: today(),
+    })
+    return { rows, summary: summariseLedger(rows, today()) }
+  }
+
+  async function getDashboard(): Promise<DashboardEntry[]> {
+    const tenantRows = await loadTenants()
+    const grouped = await loadPayments()
+
+    return tenantRows.map((row) => ({
+      tenantId: row.tenantId,
+      tenantName: row.tenantName,
+      propertyName: row.propertyName,
+      unitLabel: row.unitLabel,
+      monthlyRent: row.monthlyRent,
+      summary: ledgerFor(row, grouped).summary,
+    }))
+  }
+
+  async function getOutstanding(): Promise<OutstandingEntry[]> {
+    const dashboard = await getDashboard()
+    const withTotals = dashboard
+      .map((entry) => ({
+        ...entry,
+        monthsBehind: entry.summary.monthsBehind,
+        totalDue: entry.summary.totalDue,
+        oldestUnpaidMonth: entry.summary.oldestUnpaidMonth,
+      }))
+      .filter((entry) => entry.totalDue > 0)
+
+    return sortByOverdue(withTotals)
+  }
+
+  async function getTenantOptions(): Promise<TenantOption[]> {
+    const tenantRows = await loadTenants()
+    const grouped = await loadPayments()
+
+    return tenantRows
+      .filter((row) => row.moveOutDate === null)
+      .map((row) => ({
+        id: row.tenantId,
+        name: row.tenantName,
+        unitLabel: row.unitLabel,
+        propertyName: row.propertyName,
+        monthlyRent: row.monthlyRent,
+        moveInDate: row.moveInDate,
+        moveOutDate: row.moveOutDate,
+        oldestUnpaidMonth: ledgerFor(row, grouped).summary.oldestUnpaidMonth,
+      }))
+  }
+
+  async function getTenantLedger(tenantId: number): Promise<TenantLedgerView | null> {
+    const tenantRows = await loadTenants()
+    const row = tenantRows.find((entry) => entry.tenantId === tenantId)
+    if (!row) return null
+
+    const grouped = await loadPayments()
+    const ledger = ledgerFor(row, grouped)
+
+    return {
+      tenantId: row.tenantId,
+      tenantName: row.tenantName,
+      phone: row.phone,
+      propertyName: row.propertyName,
+      unitLabel: row.unitLabel,
+      monthlyRent: row.monthlyRent,
+      moveInDate: row.moveInDate,
+      moveOutDate: row.moveOutDate,
+      rows: ledger.rows,
+      summary: ledger.summary,
+    }
+  }
+
+  async function getManageTree(): Promise<ManageProperty[]> {
+    const propertyRows = await database.select().from(properties).orderBy(asc(properties.id))
+    const unitRows = await database.select().from(units).orderBy(asc(units.id))
+    const tenantRows = await database.select().from(tenants).orderBy(asc(tenants.id))
+
+    const tenantsByUnit = new Map<number, ManageTenant[]>()
+    for (const tenant of tenantRows) {
+      const entry: ManageTenant = {
+        id: tenant.id,
+        name: tenant.name,
+        phone: tenant.phone,
+        moveInDate: tenant.moveInDate,
+        moveOutDate: tenant.moveOutDate,
+      }
+      const list = tenantsByUnit.get(tenant.unitId)
+      if (list) list.push(entry)
+      else tenantsByUnit.set(tenant.unitId, [entry])
+    }
+
+    const unitsByProperty = new Map<number, ManageUnit[]>()
+    for (const unit of unitRows) {
+      const entry: ManageUnit = {
+        id: unit.id,
+        label: unit.label,
+        monthlyRent: unit.monthlyRent,
+        tenants: tenantsByUnit.get(unit.id) ?? [],
+      }
+      const list = unitsByProperty.get(unit.propertyId)
+      if (list) list.push(entry)
+      else unitsByProperty.set(unit.propertyId, [entry])
+    }
+
+    return propertyRows.map((property) => ({
+      id: property.id,
+      name: property.name,
+      type: property.type,
+      address: property.address,
+      units: unitsByProperty.get(property.id) ?? [],
+    }))
+  }
+
+  return { getDashboard, getOutstanding, getTenantOptions, getTenantLedger, getManageTree }
+}
+
+const queries = makeQueries()
+
+export const getDashboard = () => queries.getDashboard()
+export const getOutstanding = () => queries.getOutstanding()
+export const getTenantOptions = () => queries.getTenantOptions()
+export const getTenantLedger = (tenantId: number) => queries.getTenantLedger(tenantId)
+export const getManageTree = () => queries.getManageTree()

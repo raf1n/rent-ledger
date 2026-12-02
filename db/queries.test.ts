@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { AppDb } from './client'
+import { makeQueries } from './queries'
+import { payments, properties, tenants, units } from './schema'
+import { makeTestDb } from './testing'
+
+interface Fixture {
+  rahimaId: number
+  karimId: number
+}
+
+async function seed(db: AppDb): Promise<Fixture> {
+  const [building] = await db
+    .insert(properties)
+    .values({ name: 'Main Building', type: 'building', address: '' })
+    .returning()
+
+  const [upstairs] = await db
+    .insert(units)
+    .values({ propertyId: building!.id, label: '২য় তলা', monthlyRent: 10000 })
+    .returning()
+
+  const [downstairs] = await db
+    .insert(units)
+    .values({ propertyId: building!.id, label: 'নিচ তলা', monthlyRent: 8000 })
+    .returning()
+
+  const [rahima] = await db
+    .insert(tenants)
+    .values({
+      unitId: upstairs!.id,
+      name: 'Rahima',
+      phone: null,
+      moveInDate: '2026-10-01',
+      moveOutDate: null,
+    })
+    .returning()
+
+  const [karim] = await db
+    .insert(tenants)
+    .values({
+      unitId: downstairs!.id,
+      name: 'Karim',
+      phone: null,
+      moveInDate: '2026-10-01',
+      moveOutDate: '2026-11-20',
+    })
+    .returning()
+
+  return { rahimaId: rahima!.id, karimId: karim!.id }
+}
+
+describe('queries', () => {
+  let db: AppDb
+  let ids: Fixture
+
+  beforeEach(async () => {
+    db = await makeTestDb()
+    ids = await seed(db)
+  })
+
+  it('returns a dashboard entry per tenant with the ledger summary', async () => {
+    const entries = await makeQueries(db, '2026-12-02').getDashboard()
+    expect(entries.map((entry) => entry.tenantName).sort()).toEqual(['Karim', 'Rahima'])
+    expect(entries.find((entry) => entry.tenantName === 'Rahima')!.summary.state).toBe('behind')
+  })
+
+  it('sorts outstanding entries most-overdue first and keeps moved-out arrears', async () => {
+    const outstanding = await makeQueries(db, '2026-12-02').getOutstanding()
+    expect(outstanding[0]!.tenantName).toBe('Rahima')
+    expect(outstanding.some((entry) => entry.tenantName === 'Karim' && entry.totalDue > 0)).toBe(
+      true,
+    )
+  })
+
+  it('prefills the oldest unpaid month and excludes moved-out tenants from the picker', async () => {
+    const options = await makeQueries(db, '2026-12-02').getTenantOptions()
+    expect(options.find((option) => option.name === 'Rahima')!.oldestUnpaidMonth).toBe('2026-10')
+    expect(options.some((option) => option.name === 'Karim')).toBe(false)
+  })
+
+  it('builds the full month ledger and returns null for an unknown id', async () => {
+    const queries = makeQueries(db, '2026-12-02')
+    const view = await queries.getTenantLedger(ids.rahimaId)
+    expect(view!.rows.map((row) => row.month)).toEqual(['2026-10', '2026-11', '2026-12'])
+    expect(await queries.getTenantLedger(9999)).toBeNull()
+  })
+
+  it('reflects stored payments in the ledger', async () => {
+    await db.insert(payments).values({
+      tenantId: ids.rahimaId,
+      amount: 10000,
+      forMonth: '2026-10',
+      paidOn: '2026-10-05',
+      note: null,
+    })
+    const view = await makeQueries(db, '2026-12-02').getTenantLedger(ids.rahimaId)
+    expect(view!.rows[0]).toMatchObject({
+      month: '2026-10',
+      paid: 10000,
+      balance: 0,
+      status: 'paid',
+    })
+  })
+
+  it('keeps moved-out tenants in the tenant ledger', async () => {
+    const view = await makeQueries(db, '2026-12-02').getTenantLedger(ids.karimId)
+    expect(view!.moveOutDate).toBe('2026-11-20')
+    expect(view!.rows.map((row) => row.month)).toEqual(['2026-10', '2026-11'])
+  })
+
+  it('builds the manage tree with properties, units and tenants', async () => {
+    const tree = await makeQueries(db, '2026-12-02').getManageTree()
+    expect(tree).toHaveLength(1)
+    expect(tree[0]!.units.map((unit) => unit.label)).toEqual(['২য় তলা', 'নিচ তলা'])
+    expect(tree[0]!.units[0]!.tenants[0]!.name).toBe('Rahima')
+  })
+})
