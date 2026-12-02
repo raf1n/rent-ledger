@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+local.db
+local.db-*
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.superpowers
+next-env.d.ts
