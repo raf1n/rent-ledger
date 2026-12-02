@@ -24,6 +24,10 @@ export function errorMessage(code: string | undefined, dict: Dict): string | nul
       return dict.errorDateAfterMonth
     case 'moveout_before_movein':
       return dict.errorMoveOutBeforeMoveIn
+    case 'payments_outside_tenancy':
+      return dict.errorPaymentsOutsideTenancy
+    case 'unit_occupied':
+      return dict.errorUnitOccupied
     case 'note_too_long':
       return dict.errorNoteTooLong
     case 'has_children':

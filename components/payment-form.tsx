@@ -26,23 +26,12 @@ export function PaymentForm({
   const [state, formAction, pending] = useActionState(recordPayment, initialState)
 
   const first = options[0]
-  const [search, setSearch] = useState('')
   const [tenantId, setTenantId] = useState(first ? String(first.id) : '')
   const [amount, setAmount] = useState(first ? String(first.monthlyRent) : '')
   const [forMonth, setForMonth] = useState(first?.oldestUnpaidMonth ?? currentMonth)
   const [paidOn, setPaidOn] = useState(today)
 
   const selected = options.find((option) => String(option.id) === tenantId)
-  const query = search.trim()
-  const filtered = query
-    ? options.filter(
-        (option) => option.name.includes(query) || option.unitLabel.includes(query),
-      )
-    : options
-  const visible =
-    selected && !filtered.some((option) => option.id === selected.id)
-      ? [selected, ...filtered]
-      : filtered
 
   function selectTenant(id: string) {
     const next = options.find((option) => String(option.id) === id)
@@ -58,16 +47,6 @@ export function PaymentForm({
       <input type="hidden" name="tenantId" value={tenantId} />
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="tenant-search" className="text-base font-medium">
-          {dict.searchTenant}
-        </label>
-        <input
-          id="tenant-search"
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="h-12 rounded-xl border border-gray-300 px-4 text-base outline-none focus:border-overdue"
-        />
         <label htmlFor="tenant" className="text-base font-medium">
           {dict.selectTenant}
         </label>
@@ -77,9 +56,9 @@ export function PaymentForm({
           onChange={(event) => selectTenant(event.target.value)}
           className="h-14 rounded-xl border border-gray-300 bg-white px-4 text-base outline-none focus:border-overdue"
         >
-          {visible.map((option) => (
+          {options.map((option) => (
             <option key={option.id} value={String(option.id)}>
-              {option.name} · {option.unitLabel} · {option.propertyName}
+              {option.propertyName} {option.unitLabel} — {option.name}
             </option>
           ))}
         </select>

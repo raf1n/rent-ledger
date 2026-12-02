@@ -34,6 +34,7 @@ export default async function UnitPage({
 
   const { property, unit } = found
   const dict = translate(lang)
+  const hasActiveTenant = unit.tenants.some((tenant) => tenant.moveOutDate === null)
 
   return (
     <div className="flex flex-col gap-5">
@@ -90,12 +91,18 @@ export default async function UnitPage({
           </ul>
         )}
 
-        <details className="rounded-xl border border-gray-200 bg-white p-4">
-          <summary className="cursor-pointer text-lg font-semibold">+ {dict.addTenant}</summary>
-          <div className="mt-4">
-            <TenantForm lang={lang} unitId={unit.id} today={todayISO()} />
-          </div>
-        </details>
+        {hasActiveTenant ? (
+          <p className="rounded-xl border border-gray-200 bg-white p-4 text-base text-gray-600">
+            {dict.errorUnitOccupied}
+          </p>
+        ) : (
+          <details className="rounded-xl border border-gray-200 bg-white p-4">
+            <summary className="cursor-pointer text-lg font-semibold">+ {dict.addTenant}</summary>
+            <div className="mt-4">
+              <TenantForm lang={lang} unitId={unit.id} today={todayISO()} />
+            </div>
+          </details>
+        )}
       </section>
 
       {unit.tenants.length === 0 ? (

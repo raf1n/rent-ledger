@@ -35,13 +35,19 @@ npm install
 cp .env.example .env.local
 ```
 
-Put a PIN in `.env.local` (long is fine — it is a passphrase, not a 4-digit code):
+Put the PIN in `.env.local` or `.env`:
 
 ```
-APP_PIN=choose-something-long
+APP_PIN=1097
 ```
 
-Then create the database and load demo data:
+A long passphrase is strongly recommended — this app sits on a public URL and
+the only barrier in front of tenant names, phone numbers and rent history is
+this PIN. A short numeric PIN still works (the owner's current one does), but
+it is guessable, and the login action logs a warning when it is under 8
+characters.
+
+Then create the database and load the unit structure:
 
 ```bash
 npm run db:migrate
@@ -49,9 +55,19 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000, enter the PIN, and you should see four demo tenants
-covering green (paid up), amber (this month due) and red (behind) states, plus a
-moved-out tenant with arrears in the report.
+Open http://localhost:3000, enter the PIN, and you should see the seven units
+listed under **Manage**: four tin-shed units (৫,৫০০ / ৬,৭০০ / ৫,০০০ / ৫,৮০০)
+and three building units (৭,৫০০ / ৮,৫০০ / ৮,৫০০). Each room is seeded with one
+tenant named after the room, so the dashboard is populated from the first run —
+rename each tenant, add a phone, and set the real move-in date from the
+tenant's page.
+
+One room holds one active tenant. A second tenant can only be added after the
+current one is marked moved out; the unit page hides the form and the action
+refuses it either way.
+
+`db:seed` refuses to run against a remote database unless you pass `--force`,
+so it cannot wipe production by accident.
 
 ## Production (Turso + Vercel)
 
@@ -81,7 +97,7 @@ reset — this is a two-person household app, not a multi-tenant service.
 | `npm run lint` | ESLint flat config |
 | `npm run db:generate` | Generate a migration from `db/schema.ts` |
 | `npm run db:migrate` | Apply migrations to the configured database |
-| `npm run db:seed` | Wipe and re-insert demo data (development only) |
+| `npm run db:seed` | Wipe and insert the real unit structure (local only) |
 
 ## Known limitation
 

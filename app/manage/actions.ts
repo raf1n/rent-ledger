@@ -1,12 +1,15 @@
 'use server'
 
-import { count, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { db } from '@/db/client'
+import { hasActiveTenant, hasPayments, hasTenants, hasUnits } from '@/db/guards'
 import { payments, properties, tenants, units } from '@/db/schema'
 import { todayISO } from '@/lib/dates'
+import { requireSession } from '@/lib/session'
 import {
+  paymentsOutsideTenancy,
   validateProperty,
   validateTenant,
   validateUnit,
@@ -28,28 +31,11 @@ function revalidateAll(): void {
   revalidatePath('/reports')
 }
 
-async function hasUnits(propertyId: number): Promise<boolean> {
-  const [row] = await db.select({ total: count() }).from(units).where(eq(units.propertyId, propertyId))
-  return (row?.total ?? 0) > 0
-}
-
-async function hasTenants(unitId: number): Promise<boolean> {
-  const [row] = await db.select({ total: count() }).from(tenants).where(eq(tenants.unitId, unitId))
-  return (row?.total ?? 0) > 0
-}
-
-async function hasPayments(tenantId: number): Promise<boolean> {
-  const [row] = await db
-    .select({ total: count() })
-    .from(payments)
-    .where(eq(payments.tenantId, tenantId))
-  return (row?.total ?? 0) > 0
-}
-
 export async function createProperty(
   _previous: EntityFormState,
   formData: FormData,
 ): Promise<EntityFormState> {
+  await requireSession()
   const result = validateProperty({
     name: field(formData, 'name'),
     type: field(formData, 'type'),
@@ -66,6 +52,7 @@ export async function updateProperty(
   _previous: EntityFormState,
   formData: FormData,
 ): Promise<EntityFormState> {
+  await requireSession()
   const id = Number(formData.get('id'))
   if (!Number.isSafeInteger(id) || id <= 0) return { errors: { id: 'name_required' } }
 
@@ -85,6 +72,7 @@ export async function createUnit(
   _previous: EntityFormState,
   formData: FormData,
 ): Promise<EntityFormState> {
+  await requireSession()
   const propertyId = Number(formData.get('propertyId'))
   if (!Number.isSafeInteger(propertyId) || propertyId <= 0) {
     return { errors: { propertyId: 'type_invalid' } }
@@ -105,6 +93,7 @@ export async function updateUnit(
   _previous: EntityFormState,
   formData: FormData,
 ): Promise<EntityFormState> {
+  await requireSession()
   const id = Number(formData.get('id'))
   if (!Number.isSafeInteger(id) || id <= 0) return { errors: { id: 'type_invalid' } }
 
@@ -123,8 +112,11 @@ export async function createTenant(
   _previous: EntityFormState,
   formData: FormData,
 ): Promise<EntityFormState> {
+  await requireSession()
   const unitId = Number(formData.get('unitId'))
   if (!Number.isSafeInteger(unitId) || unitId <= 0) return { errors: { unitId: 'type_invalid' } }
+
+  if (await hasActiveTenant(db, unitId)) return { errors: { _form: 'unit_occupied' } }
 
   const result = validateTenant({
     name: field(formData, 'name'),
@@ -143,6 +135,7 @@ export async function updateTenant(
   _previous: EntityFormState,
   formData: FormData,
 ): Promise<EntityFormState> {
+  await requireSession()
   const id = Number(formData.get('id'))
   if (!Number.isSafeInteger(id) || id <= 0) return { errors: { id: 'name_required' } }
 
@@ -154,12 +147,35 @@ export async function updateTenant(
   })
   if (!result.ok) return { errors: result.errors }
 
+  const existingPayments = await db
+    .select({ forMonth: payments.forMonth })
+    .from(payments)
+    .where(eq(payments.tenantId, id))
+
+  if (
+    paymentsOutsideTenancy(existingPayments, result.value.moveInDate, result.value.moveOutDate)
+      .length > 0
+  ) {
+    return { errors: { moveOutDate: 'payments_outside_tenancy' } }
+  }
+
+  if (result.value.moveOutDate === null) {
+    const tenant = await db.query.tenants.findFirst({
+      where: eq(tenants.id, id),
+      columns: { unitId: true },
+    })
+    if (tenant && (await hasActiveTenant(db, tenant.unitId, id))) {
+      return { errors: { _form: 'unit_occupied' } }
+    }
+  }
+
   await db.update(tenants).set(result.value).where(eq(tenants.id, id))
   revalidateAll()
   redirect(`/manage/tenants/${id}`)
 }
 
 export async function moveOutTenant(formData: FormData): Promise<void> {
+  await requireSession()
   const id = Number(formData.get('id'))
   if (!Number.isSafeInteger(id) || id <= 0) return
 
@@ -169,10 +185,11 @@ export async function moveOutTenant(formData: FormData): Promise<void> {
 }
 
 export async function deleteProperty(formData: FormData): Promise<void> {
+  await requireSession()
   const id = Number(formData.get('id'))
   if (!Number.isSafeInteger(id) || id <= 0) return
 
-  if (await hasUnits(id)) redirect('/manage?error=has_children')
+  if (await hasUnits(db, id)) redirect('/manage?error=has_children')
 
   await db.delete(properties).where(eq(properties.id, id))
   revalidateAll()
@@ -180,12 +197,13 @@ export async function deleteProperty(formData: FormData): Promise<void> {
 }
 
 export async function deleteUnit(formData: FormData): Promise<void> {
+  await requireSession()
   const id = Number(formData.get('id'))
   const propertyId = Number(formData.get('propertyId'))
   if (!Number.isSafeInteger(id) || id <= 0) return
 
   const back = Number.isSafeInteger(propertyId) && propertyId > 0 ? propertyId : null
-  if (await hasTenants(id)) {
+  if (await hasTenants(db, id)) {
     redirect(back ? `/manage/properties/${back}?error=has_children` : '/manage?error=has_children')
   }
 
@@ -195,12 +213,13 @@ export async function deleteUnit(formData: FormData): Promise<void> {
 }
 
 export async function deleteTenant(formData: FormData): Promise<void> {
+  await requireSession()
   const id = Number(formData.get('id'))
   const unitId = Number(formData.get('unitId'))
   if (!Number.isSafeInteger(id) || id <= 0) return
 
   const back = Number.isSafeInteger(unitId) && unitId > 0 ? `/manage/units/${unitId}` : '/manage'
-  if (await hasPayments(id)) redirect(`${back}?error=has_children`)
+  if (await hasPayments(db, id)) redirect(`${back}?error=has_children`)
 
   await db.delete(tenants).where(eq(tenants.id, id))
   revalidateAll()

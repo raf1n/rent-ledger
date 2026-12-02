@@ -3,6 +3,7 @@
 import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { requireSession } from '@/lib/session'
 import { db } from '@/db/client'
 import { payments, tenants } from '@/db/schema'
 import { currentMonth } from '@/lib/dates'
@@ -16,6 +17,7 @@ export async function recordPayment(
   _previous: PaymentFormState,
   formData: FormData,
 ): Promise<PaymentFormState> {
+  await requireSession()
   const raw = {
     tenantId: String(formData.get('tenantId') ?? ''),
     amount: String(formData.get('amount') ?? ''),

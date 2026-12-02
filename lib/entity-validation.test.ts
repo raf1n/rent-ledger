@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { validateProperty, validateTenant, validateUnit } from './entity-validation'
+import {
+  paymentsOutsideTenancy,
+  validateProperty,
+  validateTenant,
+  validateUnit,
+} from './entity-validation'
 
 describe('validateProperty', () => {
   it('requires a name', () => {
@@ -33,6 +38,27 @@ describe('validateUnit', () => {
 
   it('requires a label', () => {
     expect(validateUnit({ label: '  ', monthlyRent: '5000' }).ok).toBe(false)
+  })
+})
+
+describe('paymentsOutsideTenancy', () => {
+  const payments = [{ forMonth: '2026-09' }, { forMonth: '2026-10' }, { forMonth: '2026-12' }]
+
+  it('finds payments before move-in and after move-out', () => {
+    expect(paymentsOutsideTenancy(payments, '2026-10-01', '2026-11-20')).toEqual([
+      '2026-09',
+      '2026-12',
+    ])
+  })
+
+  it('ignores the move-out bound for an active tenancy', () => {
+    expect(paymentsOutsideTenancy(payments, '2026-10-01', null)).toEqual(['2026-09'])
+  })
+
+  it('returns nothing when every payment is inside the tenancy', () => {
+    expect(paymentsOutsideTenancy([{ forMonth: '2026-10' }], '2026-10-01', '2026-10-31')).toEqual(
+      [],
+    )
   })
 })
 

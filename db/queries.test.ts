@@ -47,6 +47,25 @@ async function seed(db: AppDb): Promise<Fixture> {
     })
     .returning()
 
+  const [fatima] = await db
+    .insert(tenants)
+    .values({
+      unitId: upstairs!.id,
+      name: 'Fatima',
+      phone: null,
+      moveInDate: '2026-10-01',
+      moveOutDate: '2026-10-31',
+    })
+    .returning()
+
+  await db.insert(payments).values({
+    tenantId: fatima!.id,
+    amount: 10000,
+    forMonth: '2026-10',
+    paidOn: '2026-10-05',
+    note: null,
+  })
+
   return { rahimaId: rahima!.id, karimId: karim!.id }
 }
 
@@ -61,7 +80,7 @@ describe('queries', () => {
 
   it('returns a dashboard entry per tenant with the ledger summary', async () => {
     const entries = await makeQueries(db, '2026-12-02').getDashboard()
-    expect(entries.map((entry) => entry.tenantName).sort()).toEqual(['Karim', 'Rahima'])
+    expect(entries.map((entry) => entry.tenantName).sort()).toEqual(['Fatima', 'Karim', 'Rahima'])
     expect(entries.find((entry) => entry.tenantName === 'Rahima')!.summary.state).toBe('behind')
   })
 
@@ -73,10 +92,11 @@ describe('queries', () => {
     )
   })
 
-  it('prefills the oldest unpaid month and excludes moved-out tenants from the picker', async () => {
+  it('offers moved-out tenants who still owe, but not settled ones', async () => {
     const options = await makeQueries(db, '2026-12-02').getTenantOptions()
     expect(options.find((option) => option.name === 'Rahima')!.oldestUnpaidMonth).toBe('2026-10')
-    expect(options.some((option) => option.name === 'Karim')).toBe(false)
+    expect(options.some((option) => option.name === 'Karim')).toBe(true)
+    expect(options.some((option) => option.name === 'Fatima')).toBe(false)
   })
 
   it('builds the full month ledger and returns null for an unknown id', async () => {

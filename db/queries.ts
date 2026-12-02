@@ -176,8 +176,9 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
     const grouped = await loadPayments()
 
     return tenantRows
-      .filter((row) => row.moveOutDate === null)
-      .map((row) => ({
+      .map((row) => ({ row, summary: ledgerFor(row, grouped).summary }))
+      .filter(({ row, summary }) => row.moveOutDate === null || summary.totalDue > 0)
+      .map(({ row, summary }) => ({
         id: row.tenantId,
         name: row.tenantName,
         unitLabel: row.unitLabel,
@@ -185,7 +186,7 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
         monthlyRent: row.monthlyRent,
         moveInDate: row.moveInDate,
         moveOutDate: row.moveOutDate,
-        oldestUnpaidMonth: ledgerFor(row, grouped).summary.oldestUnpaidMonth,
+        oldestUnpaidMonth: summary.oldestUnpaidMonth,
       }))
   }
 

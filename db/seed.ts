@@ -1,107 +1,68 @@
-import { addMonths, currentMonth } from '../lib/dates'
+import { currentMonth } from '../lib/dates'
+import { seedRefusalReason } from '../lib/db-safety'
 import { db } from './client'
 import { payments, properties, tenants, units } from './schema'
 
+const UNITS = [
+  { property: 'টিন শেড', type: 'tin_shed' as const, label: '১', rent: 5500 },
+  { property: 'টিন শেড', type: 'tin_shed' as const, label: '২', rent: 6700 },
+  { property: 'টিন শেড', type: 'tin_shed' as const, label: '৩', rent: 5000 },
+  { property: 'টিন শেড', type: 'tin_shed' as const, label: '৪', rent: 5800 },
+  { property: 'ভবন', type: 'building' as const, label: '১', rent: 7500 },
+  { property: 'ভবন', type: 'building' as const, label: '২', rent: 8500 },
+  { property: 'ভবন', type: 'building' as const, label: '৫', rent: 8500 },
+]
+
 async function seed(): Promise<void> {
-  const m0 = currentMonth()
-  const m1 = addMonths(m0, -1)
-  const m2 = addMonths(m0, -2)
-  const m3 = addMonths(m0, -3)
+  const databaseUrl = process.env.TURSO_DATABASE_URL ?? 'file:./local.db'
+  const refusal = seedRefusalReason(databaseUrl)
+  if (refusal && !process.argv.includes('--force')) {
+    console.error(refusal)
+    process.exit(1)
+  }
 
   await db.delete(payments)
   await db.delete(tenants)
   await db.delete(units)
   await db.delete(properties)
 
-  const [mainBuilding] = await db
-    .insert(properties)
-    .values({ name: 'মূল ভবন', type: 'building', address: 'বাজার রোড' })
-    .returning()
-  const [tinShed] = await db
-    .insert(properties)
-    .values({ name: 'টিন শেড ১', type: 'tin_shed', address: 'বাড়ির পাশে' })
-    .returning()
+  const propertyIds = new Map<string, number>()
+  const moveInDate = `${currentMonth()}-01`
 
-  const [upstairs] = await db
-    .insert(units)
-    .values({ propertyId: mainBuilding!.id, label: 'দোতলা', monthlyRent: 12000 })
-    .returning()
-  const [downstairs] = await db
-    .insert(units)
-    .values({ propertyId: mainBuilding!.id, label: 'নিচতলা', monthlyRent: 9000 })
-    .returning()
-  const [roomA] = await db
-    .insert(units)
-    .values({ propertyId: tinShed!.id, label: 'রুম এ', monthlyRent: 6000 })
-    .returning()
-  const [roomB] = await db
-    .insert(units)
-    .values({ propertyId: tinShed!.id, label: 'রুম বি', monthlyRent: 6000 })
-    .returning()
+  for (const entry of UNITS) {
+    let propertyId = propertyIds.get(entry.property)
+    if (propertyId === undefined) {
+      const [created] = await db
+        .insert(properties)
+        .values({ name: entry.property, type: entry.type, address: '' })
+        .returning()
+      propertyId = created!.id
+      propertyIds.set(entry.property, propertyId)
+    }
 
-  const [rahima] = await db
-    .insert(tenants)
-    .values({
-      unitId: upstairs!.id,
-      name: 'রহিমা বেগম',
-      phone: '01711000001',
-      moveInDate: `${m3}-01`,
-      moveOutDate: null,
-    })
-    .returning()
-  const [karim] = await db
-    .insert(tenants)
-    .values({
-      unitId: downstairs!.id,
-      name: 'করিম মিয়া',
-      phone: '01711000002',
-      moveInDate: `${m3}-01`,
-      moveOutDate: null,
-    })
-    .returning()
-  const [salma] = await db
-    .insert(tenants)
-    .values({
-      unitId: roomA!.id,
-      name: 'সালমা খাতুন',
-      phone: '01711000003',
-      moveInDate: `${m3}-01`,
-      moveOutDate: null,
-    })
-    .returning()
-  const [jasim] = await db
-    .insert(tenants)
-    .values({
-      unitId: roomB!.id,
-      name: 'জসিম উদ্দিন',
+    const [unit] = await db
+      .insert(units)
+      .values({
+        propertyId,
+        label: entry.label,
+        monthlyRent: entry.rent,
+      })
+      .returning()
+
+    await db.insert(tenants).values({
+      unitId: unit!.id,
+      name: `${entry.property} ${entry.label}`,
       phone: null,
-      moveInDate: `${m2}-01`,
-      moveOutDate: `${m1}-15`,
+      moveInDate,
+      moveOutDate: null,
     })
-    .returning()
+  }
 
-  await db.insert(payments).values([
-    { tenantId: rahima!.id, amount: 12000, forMonth: m3, paidOn: `${m3}-03`, note: null },
-    { tenantId: rahima!.id, amount: 12000, forMonth: m2, paidOn: `${m2}-03`, note: null },
-    { tenantId: rahima!.id, amount: 12000, forMonth: m1, paidOn: `${m1}-03`, note: null },
-    { tenantId: rahima!.id, amount: 12000, forMonth: m0, paidOn: `${m0}-02`, note: null },
-
-    { tenantId: karim!.id, amount: 9000, forMonth: m3, paidOn: `${m3}-05`, note: null },
-    { tenantId: karim!.id, amount: 9000, forMonth: m2, paidOn: `${m2}-05`, note: null },
-    { tenantId: karim!.id, amount: 4500, forMonth: m1, paidOn: `${m0}-01`, note: 'বাকি অর্ধেক পরে' },
-
-    { tenantId: salma!.id, amount: 6000, forMonth: m3, paidOn: `${m2}-10`, note: 'দেরিতে দিয়েছেন' },
-    { tenantId: salma!.id, amount: 6000, forMonth: m2, paidOn: `${m2}-12`, note: null },
-    { tenantId: salma!.id, amount: 6000, forMonth: m1, paidOn: `${m1}-04`, note: null },
-
-    { tenantId: jasim!.id, amount: 6000, forMonth: m2, paidOn: `${m2}-06`, note: null },
-  ])
-
-  console.log('ডেমো ডেটা তৈরি হয়েছে:')
-  console.log(`- রহিমা বেগম (দোতলা): ${m3} থেকে ${m0} পর্যন্ত সব শোধ — সবুজ`)
-  console.log(`- করিম মিয়া (নিচতলা): ${m1} মাসের অর্ধেক বাকি — লাল`)
-  console.log(`- সালমা খাতুন (রুম এ): ${m0} মাস বাকি, ${m3} মাসের ভাড়া দেরিতে — হলুদ`)
-  console.log(`- জসিম উদ্দিন (রুম বি): চলে গেছেন, ${m1} মাসের বাকি — রিপোর্টে থাকবেন`)
+  console.log('ঘর ও ভাড়াটিয়া তৈরি হয়েছে (প্রতি ঘরে একজন):')
+  for (const entry of UNITS) {
+    console.log(`- ${entry.property} ${entry.label}: ${entry.rent} টাকা`)
+  }
+  console.log('ভাড়াটিয়ার আসল নাম, ফোন ও ওঠার তারিখ "ব্যবস্থাপনা" থেকে ঠিক করে নিন।')
 }
 
 seed()

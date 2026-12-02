@@ -97,6 +97,8 @@ export function TenantForm({
         <FieldError message={errorMessage(state.errors.moveOutDate, dict)} />
       </div>
 
+      <FieldError message={errorMessage(state.errors._form, dict)} />
+
       <button type="submit" disabled={pending} className={submitClass}>
         {dict.save}
       </button>

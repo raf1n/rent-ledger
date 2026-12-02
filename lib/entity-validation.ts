@@ -1,4 +1,4 @@
-import { isValidISODate } from './dates'
+import { compareMonths, isValidISODate, monthOf } from './dates'
 import { parseAmountInput } from './i18n/format'
 
 export type EntityErrors = Record<string, string>
@@ -56,6 +56,23 @@ export function validateUnit(raw: {
   if (Object.keys(errors).length > 0) return { ok: false, errors }
 
   return { ok: true, value: { label, monthlyRent: rent ?? 0 } }
+}
+
+export function paymentsOutsideTenancy(
+  payments: { forMonth: string }[],
+  moveInDate: string,
+  moveOutDate: string | null,
+): string[] {
+  const startMonth = monthOf(moveInDate)
+  const endMonth = moveOutDate === null ? null : monthOf(moveOutDate)
+
+  return payments
+    .map((payment) => payment.forMonth)
+    .filter(
+      (month) =>
+        compareMonths(month, startMonth) < 0 ||
+        (endMonth !== null && compareMonths(month, endMonth) > 0),
+    )
 }
 
 export function validateTenant(raw: {

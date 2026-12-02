@@ -31,7 +31,6 @@ const bnMessages = {
   selectProperty: 'বাড়ি বাছুন',
   selectUnit: 'রুম বাছুন',
   selectTenant: 'ভাড়াটিয়া বাছুন',
-  searchTenant: 'ভাড়াটিয়া খুঁজুন',
 
   statusPaid: 'পরিশোধিত',
   statusPartial: 'আংশিক',
@@ -96,6 +95,8 @@ const bnMessages = {
   errorDateInvalid: 'সঠিক তারিখ দিন',
   errorDateAfterMonth: 'যে মাসের ভাড়া, তার আগে তারিখ হতে পারে না',
   errorMoveOutBeforeMoveIn: 'ওঠার শেষ তারিখ ওঠার তারিখের আগে হতে পারে না',
+  errorPaymentsOutsideTenancy: 'এই তারিখের বাইরে পেমেন্ট আছে, আগে সেগুলো ঠিক করুন',
+  errorUnitOccupied: 'এই রুমে ইতিমধ্যে একজন ভাড়াটিয়া আছেন',
   errorNoteTooLong: 'নোট ২০০ অক্ষরের বেশি হতে পারে না',
   errorUnknown: 'কিছু একটা ভুল হয়েছে',
 
@@ -143,7 +144,6 @@ export const en: Dict = {
   selectProperty: 'Select property',
   selectUnit: 'Select unit',
   selectTenant: 'Select tenant',
-  searchTenant: 'Search tenant',
 
   statusPaid: 'Paid',
   statusPartial: 'Partial',
@@ -208,6 +208,8 @@ export const en: Dict = {
   errorDateInvalid: 'Enter a valid date',
   errorDateAfterMonth: 'Cannot be earlier than the rent month',
   errorMoveOutBeforeMoveIn: 'Move-out cannot be before move-in',
+  errorPaymentsOutsideTenancy: 'Payments exist outside these dates; fix them first',
+  errorUnitOccupied: 'This unit already has an active tenant',
   errorNoteTooLong: 'Note cannot exceed 200 characters',
   errorUnknown: 'Something went wrong',
 
