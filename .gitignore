@@ -10,3 +10,4 @@ local.db-*
 .DS_Store
 .superpowers
 next-env.d.ts
+*.tsbuildinfo
