@@ -5,7 +5,7 @@ import { dangerClass } from '@/components/form-styles'
 import { PropertyForm } from '@/components/property-form'
 import { UnitForm } from '@/components/unit-form'
 import { getManageTree } from '@/db/queries'
-import { formatTaka, translate } from '@/lib/i18n'
+import { formatCount, formatTaka, translate } from '@/lib/i18n'
 import { errorMessage } from '@/lib/i18n/errors'
 import { getLang } from '@/lib/i18n/server'
 import { requireSession } from '@/lib/session'
@@ -66,7 +66,7 @@ export default async function PropertyPage({
                   <div className="min-w-0">
                     <p className="truncate text-lg font-semibold">{unit.label}</p>
                     <p className="text-base text-gray-600">
-                      {dict.tenantCount}: {unit.tenants.length}
+                      {dict.tenantCount}: {formatCount(unit.tenants.length, lang)}
                     </p>
                   </div>
                   <p className="text-base font-semibold">{formatTaka(unit.monthlyRent, lang)}</p>

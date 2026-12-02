@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { DashboardEntry } from '@/db/queries'
-import type { Dict, Lang } from '@/lib/i18n'
+import { monthsBehindLabel, type Dict, type Lang } from '@/lib/i18n'
 import { Money } from './money'
 import { StatusBadge } from './status-badge'
 
@@ -47,7 +47,7 @@ export function TenantCard({
         </div>
         {summary.monthsBehind > 0 ? (
           <p className="text-base font-medium text-overdue">
-            {summary.monthsBehind} {dict.monthsBehind}
+            {monthsBehindLabel(summary.monthsBehind, lang)}
           </p>
         ) : null}
       </div>

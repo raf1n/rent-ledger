@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ErrorBanner } from '@/components/error-banner'
 import { PropertyForm } from '@/components/property-form'
 import { getManageTree } from '@/db/queries'
-import { formatTaka, translate } from '@/lib/i18n'
+import { formatCount, formatTaka, translate } from '@/lib/i18n'
 import { errorMessage } from '@/lib/i18n/errors'
 import { getLang } from '@/lib/i18n/server'
 import { requireSession } from '@/lib/session'
@@ -55,7 +55,7 @@ export default async function ManagePage({
                     </div>
                     <div className="text-right">
                       <p className="text-sm text-gray-500">{dict.unit}</p>
-                      <p className="text-base font-semibold">{property.units.length}</p>
+                      <p className="text-base font-semibold">{formatCount(property.units.length, lang)}</p>
                     </div>
                   </div>
                   {rent > 0 ? (

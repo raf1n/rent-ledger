@@ -20,7 +20,7 @@ export function AppShell({
   if (pathname === '/login') return <>{children}</>
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className="flex h-dvh flex-col bg-gray-50 text-gray-900">
       <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-3 px-4">
           <Link href="/" className="text-lg font-bold">
@@ -38,7 +38,9 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-4 md:pb-6">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 overflow-y-auto px-4 pb-8 pt-4">
+        {children}
+      </main>
 
       <BottomNav dict={dict} />
     </div>

@@ -1,7 +1,13 @@
 import Link from 'next/link'
 import { Money } from '@/components/money'
 import { getOutstanding } from '@/db/queries'
-import { formatDate, formatMonth, formatTaka, toBanglaDigits, translate } from '@/lib/i18n'
+import {
+  formatDate,
+  formatMonth,
+  formatTaka,
+  monthsBehindLabel,
+  translate,
+} from '@/lib/i18n'
 import { getLang } from '@/lib/i18n/server'
 import { requireSession } from '@/lib/session'
 
@@ -52,10 +58,9 @@ export default async function ReportsPage() {
                 </div>
 
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600">
-                  <span>
-                    {lang === 'bn' ? toBanglaDigits(String(entry.monthsBehind)) : entry.monthsBehind}{' '}
-                    {dict.monthsBehind}
-                  </span>
+                  {entry.monthsBehind > 0 ? (
+                    <span>{monthsBehindLabel(entry.monthsBehind, lang)}</span>
+                  ) : null}
                   {entry.oldestUnpaidMonth ? (
                     <span>
                       {dict.oldestDue}: {formatMonth(entry.oldestUnpaidMonth, lang)}

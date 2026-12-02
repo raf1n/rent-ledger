@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatMonth, formatTaka, parseAmountInput, toBanglaDigits } from './format'
+import {
+  formatCount,
+  formatDate,
+  formatMonth,
+  formatTaka,
+  monthsBehindLabel,
+  parseAmountInput,
+  toBanglaDigits,
+} from './format'
 import { bn, en } from './messages'
 
 describe('dictionaries', () => {
@@ -40,6 +48,29 @@ describe('formatMonth and formatDate', () => {
   it('names the month in English', () => {
     expect(formatMonth('2026-10', 'en')).toBe('October 2026')
     expect(formatDate('2026-10-05', 'en')).toBe('5 October 2026')
+  })
+})
+
+describe('formatCount', () => {
+  it('uses Bangla numerals for counts', () => {
+    expect(formatCount(3, 'bn')).toBe('৩')
+    expect(formatCount(12, 'bn')).toBe('১২')
+  })
+
+  it('keeps English numerals in English', () => {
+    expect(formatCount(3, 'en')).toBe('3')
+  })
+})
+
+describe('monthsBehindLabel', () => {
+  it('pluralises English', () => {
+    expect(monthsBehindLabel(1, 'en')).toBe('1 month behind')
+    expect(monthsBehindLabel(3, 'en')).toBe('3 months behind')
+  })
+
+  it('uses Bangla numerals and no plural marker in Bangla', () => {
+    expect(monthsBehindLabel(1, 'bn')).toBe('১ মাস পিছিয়ে')
+    expect(monthsBehindLabel(3, 'bn')).toBe('৩ মাস পিছিয়ে')
   })
 })
 

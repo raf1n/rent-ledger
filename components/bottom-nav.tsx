@@ -32,7 +32,7 @@ export function BottomNav({ dict }: { dict: Dict }) {
   ]
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-gray-200 bg-white md:static md:mx-auto md:mt-6 md:max-w-3xl md:rounded-xl md:border">
+    <nav className="shrink-0 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex w-full max-w-3xl items-stretch justify-around">
         {items.map((item) => {
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)

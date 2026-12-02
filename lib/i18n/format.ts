@@ -39,6 +39,15 @@ export function formatDate(iso: string, lang: Lang): string {
   return `${dayText} ${monthName(iso, lang)} ${yearText}`
 }
 
+export function formatCount(value: number, lang: Lang): string {
+  return lang === 'bn' ? toBanglaDigits(String(value)) : String(value)
+}
+
+export function monthsBehindLabel(count: number, lang: Lang): string {
+  if (lang === 'bn') return `${formatCount(count, lang)} ${translate(lang).monthsBehind}`
+  return `${count} month${count === 1 ? '' : 's'} behind`
+}
+
 export function statusLabel(status: MonthStatus, lang: Lang): string {
   const dict = translate(lang)
   switch (status) {

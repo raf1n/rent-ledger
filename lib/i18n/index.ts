@@ -9,9 +9,11 @@ export {
   type Lang,
 } from './messages'
 export {
+  formatCount,
   formatDate,
   formatMonth,
   formatTaka,
+  monthsBehindLabel,
   parseAmountInput,
   statusLabel,
   tenantStateLabel,

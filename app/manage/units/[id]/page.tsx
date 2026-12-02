@@ -6,7 +6,7 @@ import { TenantForm } from '@/components/tenant-form'
 import { UnitForm } from '@/components/unit-form'
 import { getManageTree } from '@/db/queries'
 import { todayISO } from '@/lib/dates'
-import { formatDate, formatTaka, translate } from '@/lib/i18n'
+import { formatCount, formatDate, formatTaka, translate } from '@/lib/i18n'
 import { errorMessage } from '@/lib/i18n/errors'
 import { getLang } from '@/lib/i18n/server'
 import { requireSession } from '@/lib/session'
@@ -82,7 +82,7 @@ export default async function UnitPage({
                     </p>
                   </div>
                   <p className="text-sm text-gray-500">
-                    {tenant.paymentCount} {dict.payments}
+                    {formatCount(tenant.paymentCount, lang)} {dict.payments}
                   </p>
                 </Link>
               </li>

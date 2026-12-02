@@ -3,11 +3,11 @@ import { notFound } from 'next/navigation'
 import { DeletePaymentButton } from '@/components/delete-payment-button'
 import { getTenantLedger } from '@/db/queries'
 import {
+  formatCount,
   formatDate,
   formatMonth,
   formatTaka,
   statusLabel,
-  toBanglaDigits,
   translate,
   type Dict,
   type Lang,
@@ -52,7 +52,7 @@ function PaymentList({
   return (
     <details className="mt-2">
       <summary className="cursor-pointer text-sm text-gray-600">
-        {row.payments.length} {dict.payments}
+        {formatCount(row.payments.length, lang)} {dict.payments}
       </summary>
       <ul className="mt-2 flex flex-col gap-2">
         {row.payments.map((payment) => (
@@ -148,9 +148,7 @@ export default async function TenantLedgerPage({
         <div className="rounded-xl border border-gray-200 bg-white p-3">
           <p className="text-sm text-gray-500">{dict.monthsBehind}</p>
           <p className="text-lg font-bold">
-            {lang === 'bn'
-              ? toBanglaDigits(String(view.summary.monthsBehind))
-              : view.summary.monthsBehind}
+            {formatCount(view.summary.monthsBehind, lang)}
           </p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-3">

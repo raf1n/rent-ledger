@@ -3,7 +3,7 @@ import { Money } from '@/components/money'
 import { StatusBadge } from '@/components/status-badge'
 import { TenantCard } from '@/components/tenant-card'
 import { getDashboard } from '@/db/queries'
-import { formatTaka, translate, type Lang } from '@/lib/i18n'
+import { formatCount, formatTaka, translate, type Lang } from '@/lib/i18n'
 import { getLang } from '@/lib/i18n/server'
 import { requireSession } from '@/lib/session'
 
@@ -82,7 +82,7 @@ export default async function DashboardPage() {
                     <td className="px-4 py-3 text-right font-semibold">
                       <Money amount={entry.summary.totalDue} lang={lang} />
                     </td>
-                    <td className="px-4 py-3 text-right">{entry.summary.monthsBehind}</td>
+                    <td className="px-4 py-3 text-right">{formatCount(entry.summary.monthsBehind, lang)}</td>
                   </tr>
                 ))}
               </tbody>
