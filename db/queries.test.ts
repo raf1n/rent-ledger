@@ -8,6 +8,7 @@ interface Fixture {
   rahimaId: number
   karimId: number
   upstairsId: number
+  downstairsId: number
 }
 
 async function seed(db: AppDb): Promise<Fixture> {
@@ -72,7 +73,12 @@ async function seed(db: AppDb): Promise<Fixture> {
     note: null,
   })
 
-  return { rahimaId: rahima!.id, karimId: karim!.id, upstairsId: upstairs!.id }
+  return {
+    rahimaId: rahima!.id,
+    karimId: karim!.id,
+    upstairsId: upstairs!.id,
+    downstairsId: downstairs!.id,
+  }
 }
 
 describe('queries', () => {
@@ -136,6 +142,14 @@ describe('queries', () => {
     const view = await makeQueries(db, '2026-12-02').getTenantLedger(ids.rahimaId)
     expect(view!.rows.map((row) => row.expected)).toEqual([10000, 12000, 12000])
     expect(view!.monthlyRent).toBe(12000)
+  })
+
+  it('shows a moved-out tenant the rent from their final month', async () => {
+    await db
+      .insert(rentCharges)
+      .values({ unitId: ids.downstairsId, amount: 9000, effectiveFrom: '2026-12' })
+    const view = await makeQueries(db, '2026-12-02').getTenantLedger(ids.karimId)
+    expect(view!.monthlyRent).toBe(8000)
   })
 
   it('keeps moved-out tenants in the tenant ledger', async () => {

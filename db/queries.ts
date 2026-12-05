@@ -228,7 +228,10 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
       phone: row.phone,
       propertyName: row.propertyName,
       unitLabel: row.unitLabel,
-      monthlyRent: currentRent(charges.get(row.unitId) ?? [], todayMonth()),
+      monthlyRent:
+        row.moveOutDate !== null
+          ? rentForMonth(charges.get(row.unitId) ?? [], monthOf(row.moveOutDate))
+          : currentRent(charges.get(row.unitId) ?? [], todayMonth()),
       moveInDate: row.moveInDate,
       moveOutDate: row.moveOutDate,
       rows: ledger.rows,

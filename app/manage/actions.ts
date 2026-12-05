@@ -11,6 +11,7 @@ import {
   hasTenants,
   hasUnits,
 } from '@/db/guards'
+import { createUnitWithCharge, upsertRentCharge } from '@/db/rent-charges'
 import { payments, properties, rentCharges, tenants, units } from '@/db/schema'
 import { currentMonth, todayISO } from '@/lib/dates'
 import { currentRent } from '@/lib/rent'
@@ -91,12 +92,9 @@ export async function createUnit(
   })
   if (!result.ok) return { errors: result.errors }
 
-  const [unit] = await db
-    .insert(units)
-    .values({ propertyId, label: result.value.label })
-    .returning()
-  await db.insert(rentCharges).values({
-    unitId: unit!.id,
+  await createUnitWithCharge(db, {
+    propertyId,
+    label: result.value.label,
     amount: result.value.monthlyRent,
     effectiveFrom: currentMonth(),
   })
@@ -129,13 +127,11 @@ export async function updateUnit(
       return { errors: { monthlyRent: 'rent_locked_month' } }
     }
 
-    await db
-      .insert(rentCharges)
-      .values({ unitId: id, amount: result.value.monthlyRent, effectiveFrom: currentMonth() })
-      .onConflictDoUpdate({
-        target: [rentCharges.unitId, rentCharges.effectiveFrom],
-        set: { amount: result.value.monthlyRent },
-      })
+    await upsertRentCharge(db, {
+      unitId: id,
+      amount: result.value.monthlyRent,
+      effectiveFrom: currentMonth(),
+    })
   }
 
   await db.update(units).set({ label: result.value.label }).where(eq(units.id, id))
