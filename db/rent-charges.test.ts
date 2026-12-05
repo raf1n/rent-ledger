@@ -1,7 +1,12 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { AppDb } from './client'
-import { createUnitWithCharge, upsertRentCharge } from './rent-charges'
+import {
+  countRentCharges,
+  createUnitWithCharge,
+  deleteRentCharge,
+  upsertRentCharge,
+} from './rent-charges'
 import { properties, rentCharges } from './schema'
 import { makeTestDb } from './testing'
 
@@ -44,5 +49,20 @@ describe('rent charge writes', () => {
     const rows = await db.select().from(rentCharges).where(eq(rentCharges.unitId, unitId))
     expect(rows).toHaveLength(1)
     expect(rows[0]!.amount).toBe(11000)
+  })
+
+  it('counts and deletes charges', async () => {
+    const unitId = await createUnitWithCharge(db, {
+      propertyId,
+      label: '১',
+      amount: 9000,
+      effectiveFrom: '2026-12',
+    })
+    await upsertRentCharge(db, { unitId, amount: 9500, effectiveFrom: '2027-01' })
+    expect(await countRentCharges(db, unitId)).toBe(2)
+
+    const rows = await db.select().from(rentCharges).where(eq(rentCharges.unitId, unitId))
+    await deleteRentCharge(db, rows[0]!.id)
+    expect(await countRentCharges(db, unitId)).toBe(1)
   })
 })

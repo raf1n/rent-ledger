@@ -1,3 +1,4 @@
+import { count, eq } from 'drizzle-orm'
 import type { AppDb } from './client'
 import { rentCharges, units } from './schema'
 
@@ -26,6 +27,18 @@ export async function createUnitWithCharge(
 
     return unit!.id
   })
+}
+
+export async function countRentCharges(database: AppDb, unitId: number): Promise<number> {
+  const [row] = await database
+    .select({ total: count() })
+    .from(rentCharges)
+    .where(eq(rentCharges.unitId, unitId))
+  return row?.total ?? 0
+}
+
+export async function deleteRentCharge(database: AppDb, id: number): Promise<void> {
+  await database.delete(rentCharges).where(eq(rentCharges.id, id))
 }
 
 export async function upsertRentCharge(

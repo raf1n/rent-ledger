@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Breadcrumb } from '@/components/breadcrumb'
 import { ErrorBanner } from '@/components/error-banner'
 import { EditSection } from '@/components/edit-section'
-import { dangerClass } from '@/components/form-styles'
+import { dangerButtonClass, disabledNoteClass } from '@/components/form-styles'
 import { PropertyForm } from '@/components/property-form'
 import { UnitForm } from '@/components/unit-form'
 import { getManageTree } from '@/db/queries'
@@ -31,14 +32,21 @@ export default async function PropertyPage({
   if (!property) notFound()
 
   const dict = translate(lang)
+  const blocked = property.units.length > 0
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/manage" className="text-base text-gray-600 underline">
-        {dict.back}
-      </Link>
+      <Breadcrumb
+        items={[{ label: dict.manage, href: '/manage' }, { label: property.name }]}
+      />
 
-      <h1 className="text-2xl font-bold">{property.name}</h1>
+      <div>
+        <h1 className="text-2xl font-bold">{property.name}</h1>
+        <p className="text-base text-gray-600">
+          {property.type === 'building' ? dict.building : dict.tinShed}
+          {property.address ? ` · ${property.address}` : ''}
+        </p>
+      </div>
 
       <ErrorBanner message={errorMessage(query.error, dict)} />
 
@@ -47,7 +55,9 @@ export default async function PropertyPage({
       </EditSection>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{dict.unit}</h2>
+        <h2 className="text-lg font-semibold">
+          {dict.unit} ({formatCount(property.units.length, lang)})
+        </h2>
 
         {property.units.length === 0 ? (
           <p className="rounded-xl border border-dashed border-gray-300 bg-white p-4 text-center">
@@ -55,41 +65,52 @@ export default async function PropertyPage({
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {property.units.map((unit) => (
-              <li key={unit.id}>
-                <Link
-                  href={`/manage/units/${unit.id}`}
-                  className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-lg font-semibold">{unit.label}</p>
-                    <p className="text-base text-gray-600">
-                      {dict.tenantCount}: {formatCount(unit.tenants.length, lang)}
-                    </p>
-                  </div>
-                  <p className="text-base font-semibold">{formatTaka(unit.monthlyRent, lang)}</p>
-                </Link>
-              </li>
-            ))}
+            {property.units.map((unit) => {
+              const vacant = !unit.tenants.some((tenant) => tenant.moveOutDate === null)
+              return (
+                <li key={unit.id}>
+                  <Link
+                    href={`/manage/units/${unit.id}`}
+                    className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-lg font-semibold">{unit.label}</p>
+                      <p className="text-base text-gray-600">
+                        {vacant
+                          ? `${dict.vacant} · + ${dict.addTenant}`
+                          : `${dict.tenantCount}: ${formatCount(unit.tenants.length, lang)}`}
+                      </p>
+                    </div>
+                    <p className="text-base font-semibold">{formatTaka(unit.monthlyRent, lang)}</p>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         )}
 
-        <details className="rounded-xl border border-gray-200 bg-white p-4">
-          <summary className="cursor-pointer text-lg font-semibold">+ {dict.addUnit}</summary>
-          <div className="mt-4">
+        <details className="rounded-xl border border-dashed border-gray-300 bg-white">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+            <span>+ {dict.addUnit}</span>
+            <span aria-hidden="true" className="text-gray-400">
+              ▾
+            </span>
+          </summary>
+          <div className="border-t border-gray-200 p-4">
             <UnitForm lang={lang} propertyId={property.id} />
           </div>
         </details>
       </section>
 
-      {property.units.length === 0 ? (
+      <div className="flex flex-col gap-1">
         <form action={deleteProperty}>
           <input type="hidden" name="id" value={property.id} />
-          <button type="submit" className={dangerClass}>
+          <button type="submit" disabled={blocked} className={dangerButtonClass}>
             {dict.delete}
           </button>
         </form>
-      ) : null}
+        {blocked ? <p className={disabledNoteClass}>{dict.deleteBlockedByRooms}</p> : null}
+      </div>
     </div>
   )
 }

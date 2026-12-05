@@ -93,7 +93,7 @@ reset — this is a two-person household app, not a multi-tenant service.
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build and serve |
-| `npm test` | Vitest suite (101 tests) |
+| `npm test` | Vitest suite (108 tests) |
 | `npm run lint` | ESLint flat config |
 | `npm run db:generate` | Generate a migration from `db/schema.ts` |
 | `npm run db:migrate` | Apply migrations to the configured database |

@@ -163,5 +163,7 @@ describe('queries', () => {
     expect(tree).toHaveLength(1)
     expect(tree[0]!.units.map((unit) => unit.label)).toEqual(['২য় তলা', 'নিচ তলা'])
     expect(tree[0]!.units[0]!.tenants[0]!.name).toBe('Rahima')
+    expect(tree[0]!.units[0]!.monthlyRent).toBe(10000)
+    expect(tree[0]!.units[0]!.charges[0]).toMatchObject({ amount: 10000, effectiveFrom: '2026-01' })
   })
 })

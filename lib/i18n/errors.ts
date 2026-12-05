@@ -30,6 +30,10 @@ export function errorMessage(code: string | undefined, dict: Dict): string | nul
       return dict.errorUnitOccupied
     case 'rent_locked_month':
       return dict.errorRentLockedMonth
+    case 'rent_effective_invalid':
+      return dict.errorRentEffectiveInvalid
+    case 'last_charge':
+      return dict.errorLastRentCharge
     case 'note_too_long':
       return dict.errorNoteTooLong
     case 'has_children':

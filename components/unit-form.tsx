@@ -46,19 +46,15 @@ export function UnitForm({
         <FieldError message={errorMessage(state.errors.label, dict)} />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor="unit-rent" className={labelClass}>
-          {dict.monthlyRent}
-        </label>
-        <input
-          id="unit-rent"
-          name="monthlyRent"
-          inputMode="decimal"
-          defaultValue={unit ? String(unit.monthlyRent) : ''}
-          className={inputClass}
-        />
-        <FieldError message={errorMessage(state.errors.monthlyRent, dict)} />
-      </div>
+      {unit ? null : (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="unit-rent" className={labelClass}>
+            {dict.monthlyRent}
+          </label>
+          <input id="unit-rent" name="monthlyRent" inputMode="decimal" className={inputClass} />
+          <FieldError message={errorMessage(state.errors.monthlyRent, dict)} />
+        </div>
+      )}
 
       <button type="submit" disabled={pending} className={submitClass}>
         {unit ? dict.saveChanges : dict.add}

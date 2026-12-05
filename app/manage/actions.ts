@@ -11,16 +11,22 @@ import {
   hasTenants,
   hasUnits,
 } from '@/db/guards'
-import { createUnitWithCharge, upsertRentCharge } from '@/db/rent-charges'
-import { payments, properties, rentCharges, tenants, units } from '@/db/schema'
-import { currentMonth, todayISO } from '@/lib/dates'
-import { currentRent } from '@/lib/rent'
+import {
+  countRentCharges,
+  createUnitWithCharge,
+  deleteRentCharge,
+  upsertRentCharge,
+} from '@/db/rent-charges'
+import { payments, properties, tenants, units } from '@/db/schema'
+import { currentMonth, monthOf, todayISO } from '@/lib/dates'
 import { requireSession } from '@/lib/session'
 import {
   paymentsOutsideTenancy,
   validateProperty,
+  validateRentChange,
   validateTenant,
   validateUnit,
+  validateUnitLabel,
   type EntityErrors,
 } from '@/lib/entity-validation'
 
@@ -110,33 +116,63 @@ export async function updateUnit(
   const id = Number(formData.get('id'))
   if (!Number.isSafeInteger(id) || id <= 0) return { errors: { id: 'type_invalid' } }
 
-  const result = validateUnit({
-    label: field(formData, 'label'),
-    monthlyRent: field(formData, 'monthlyRent'),
-  })
+  const result = validateUnitLabel({ label: field(formData, 'label') })
   if (!result.ok) return { errors: result.errors }
-
-  const charges = await db
-    .select({ amount: rentCharges.amount, effectiveFrom: rentCharges.effectiveFrom })
-    .from(rentCharges)
-    .where(eq(rentCharges.unitId, id))
-  const current = currentRent(charges, currentMonth())
-
-  if (result.value.monthlyRent !== current) {
-    if (await hasEndedTenancyAtOrAfter(db, id, currentMonth())) {
-      return { errors: { monthlyRent: 'rent_locked_month' } }
-    }
-
-    await upsertRentCharge(db, {
-      unitId: id,
-      amount: result.value.monthlyRent,
-      effectiveFrom: currentMonth(),
-    })
-  }
 
   await db.update(units).set({ label: result.value.label }).where(eq(units.id, id))
   revalidateAll()
   redirect(`/manage/units/${id}`)
+}
+
+export async function changeRent(
+  _previous: EntityFormState,
+  formData: FormData,
+): Promise<EntityFormState> {
+  await requireSession()
+  const unitId = Number(formData.get('unitId'))
+  if (!Number.isSafeInteger(unitId) || unitId <= 0) return { errors: { unitId: 'type_invalid' } }
+
+  const tenantRows = await db
+    .select({ moveInDate: tenants.moveInDate })
+    .from(tenants)
+    .where(eq(tenants.unitId, unitId))
+  const earliestMonth =
+    tenantRows.length > 0 ? tenantRows.map((row) => monthOf(row.moveInDate)).sort()[0]! : null
+
+  const result = validateRentChange(
+    { amount: field(formData, 'amount'), effectiveFrom: field(formData, 'effectiveMonth') },
+    earliestMonth,
+  )
+  if (!result.ok) return { errors: result.errors }
+
+  if (await hasEndedTenancyAtOrAfter(db, unitId, result.value.effectiveFrom)) {
+    return { errors: { effectiveFrom: 'rent_locked_month' } }
+  }
+
+  await upsertRentCharge(db, {
+    unitId,
+    amount: result.value.amount,
+    effectiveFrom: result.value.effectiveFrom,
+  })
+  revalidateAll()
+  redirect(`/manage/units/${unitId}`)
+}
+
+export async function removeRentCharge(formData: FormData): Promise<void> {
+  await requireSession()
+  const id = Number(formData.get('id'))
+  const unitId = Number(formData.get('unitId'))
+  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(unitId) || unitId <= 0) {
+    return
+  }
+
+  if ((await countRentCharges(db, unitId)) <= 1) {
+    redirect(`/manage/units/${unitId}?error=last_charge`)
+  }
+
+  await deleteRentCharge(db, id)
+  revalidateAll()
+  redirect(`/manage/units/${unitId}`)
 }
 
 export async function createTenant(

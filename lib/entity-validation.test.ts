@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   paymentsOutsideTenancy,
   validateProperty,
+  validateRentChange,
   validateTenant,
   validateUnit,
+  validateUnitLabel,
 } from './entity-validation'
 
 describe('validateProperty', () => {
@@ -38,6 +40,42 @@ describe('validateUnit', () => {
 
   it('requires a label', () => {
     expect(validateUnit({ label: '  ', monthlyRent: '5000' }).ok).toBe(false)
+  })
+})
+
+describe('validateUnitLabel', () => {
+  it('accepts a label', () => {
+    expect(validateUnitLabel({ label: '২য় তলা' })).toEqual({
+      ok: true,
+      value: { label: '২য় তলা' },
+    })
+  })
+
+  it('requires a label', () => {
+    expect(validateUnitLabel({ label: '  ' }).ok).toBe(false)
+  })
+})
+
+describe('validateRentChange', () => {
+  it('parses a Bangla amount and a month', () => {
+    expect(validateRentChange({ amount: '১০,০০০', effectiveFrom: '2026-12' }, '2026-01')).toEqual({
+      ok: true,
+      value: { amount: 10000, effectiveFrom: '2026-12' },
+    })
+  })
+
+  it('rejects a zero amount', () => {
+    expect(validateRentChange({ amount: '0', effectiveFrom: '2026-12' }, null).ok).toBe(false)
+  })
+
+  it('rejects an invalid month', () => {
+    expect(validateRentChange({ amount: '9000', effectiveFrom: '2026-13' }, null).ok).toBe(false)
+  })
+
+  it('rejects a month before the tenancy started', () => {
+    expect(validateRentChange({ amount: '9000', effectiveFrom: '2025-12' }, '2026-01').ok).toBe(
+      false,
+    )
   })
 })
 

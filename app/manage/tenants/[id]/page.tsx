@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Breadcrumb } from '@/components/breadcrumb'
 import { ErrorBanner } from '@/components/error-banner'
 import { EditSection } from '@/components/edit-section'
-import { dangerClass } from '@/components/form-styles'
+import { dangerButtonClass, disabledNoteClass } from '@/components/form-styles'
 import { TenantForm } from '@/components/tenant-form'
 import { getManageTree } from '@/db/queries'
 import { todayISO } from '@/lib/dates'
@@ -38,12 +38,18 @@ export default async function ManageTenantPage({
 
   const { property, unit, tenant } = found
   const dict = translate(lang)
+  const blocked = tenant.paymentCount > 0
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href={`/manage/units/${unit.id}`} className="text-base text-gray-600 underline">
-        {dict.back}
-      </Link>
+      <Breadcrumb
+        items={[
+          { label: dict.manage, href: '/manage' },
+          { label: property.name, href: `/manage/properties/${property.id}` },
+          { label: unit.label, href: `/manage/units/${unit.id}` },
+          { label: tenant.name },
+        ]}
+      />
 
       <div>
         <h1 className="text-2xl font-bold">{tenant.name}</h1>
@@ -76,25 +82,26 @@ export default async function ManageTenantPage({
 
       <div className="flex flex-col gap-3">
         {tenant.moveOutDate === null ? (
-          <form action={moveOutTenant}>
+          <form action={moveOutTenant} className="flex flex-col gap-1">
             <input type="hidden" name="id" value={tenant.id} />
-            <button type="submit" className="h-14 rounded-xl border border-gray-300 px-4 text-base font-semibold">
+            <p className={disabledNoteClass}>{dict.moveOutHint}</p>
+            <button
+              type="submit"
+              className="h-14 rounded-xl border border-gray-300 px-4 text-base font-semibold"
+            >
               {dict.markMovedOut}
             </button>
           </form>
         ) : null}
 
-        {tenant.paymentCount === 0 ? (
-          <form action={deleteTenant}>
-            <input type="hidden" name="id" value={tenant.id} />
-            <input type="hidden" name="unitId" value={unit.id} />
-            <button type="submit" className={dangerClass}>
-              {dict.delete}
-            </button>
-          </form>
-        ) : (
-          <p className="text-sm text-gray-500">{dict.deleteBlocked}</p>
-        )}
+        <form action={deleteTenant} className="flex flex-col gap-1">
+          <input type="hidden" name="id" value={tenant.id} />
+          <input type="hidden" name="unitId" value={unit.id} />
+          <button type="submit" disabled={blocked} className={dangerButtonClass}>
+            {dict.delete}
+          </button>
+          {blocked ? <p className={disabledNoteClass}>{dict.deleteBlocked}</p> : null}
+        </form>
       </div>
     </div>
   )

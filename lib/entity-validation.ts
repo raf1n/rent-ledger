@@ -1,4 +1,4 @@
-import { compareMonths, isValidISODate, monthOf } from './dates'
+import { compareMonths, isValidISODate, isValidMonth, monthOf } from './dates'
 import { parseAmountInput } from './i18n/format'
 
 export type EntityErrors = Record<string, string>
@@ -56,6 +56,48 @@ export function validateUnit(raw: {
   if (Object.keys(errors).length > 0) return { ok: false, errors }
 
   return { ok: true, value: { label, monthlyRent: rent ?? 0 } }
+}
+
+export interface UnitLabelInput {
+  label: string
+}
+
+export function validateUnitLabel(raw: {
+  label: string
+}): { ok: true; value: UnitLabelInput } | { ok: false; errors: EntityErrors } {
+  const errors: EntityErrors = {}
+
+  const label = raw.label.trim()
+  if (label === '') errors.label = 'label_required'
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors }
+
+  return { ok: true, value: { label } }
+}
+
+export interface RentChangeInput {
+  amount: number
+  effectiveFrom: string
+}
+
+export function validateRentChange(
+  raw: { amount: string; effectiveFrom: string },
+  earliestMonth: string | null,
+): { ok: true; value: RentChangeInput } | { ok: false; errors: EntityErrors } {
+  const errors: EntityErrors = {}
+
+  const amount = parseAmountInput(raw.amount)
+  if (amount === null || amount <= 0) errors.amount = 'rent_invalid'
+
+  if (!isValidMonth(raw.effectiveFrom)) {
+    errors.effectiveFrom = 'rent_effective_invalid'
+  } else if (earliestMonth !== null && compareMonths(raw.effectiveFrom, earliestMonth) < 0) {
+    errors.effectiveFrom = 'rent_effective_invalid'
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors }
+
+  return { ok: true, value: { amount: amount ?? 0, effectiveFrom: raw.effectiveFrom } }
 }
 
 export function paymentsOutsideTenancy(

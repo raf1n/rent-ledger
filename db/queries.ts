@@ -65,6 +65,7 @@ export interface ManageUnit {
   id: number
   label: string
   monthlyRent: number
+  charges: { id: number; amount: number; effectiveFrom: string }[]
   tenants: ManageTenant[]
 }
 
@@ -246,7 +247,21 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
     const paymentRows = await database
       .select({ tenantId: payments.tenantId })
       .from(payments)
-    const charges = await loadRentCharges()
+    const chargeRows = await database
+      .select()
+      .from(rentCharges)
+      .orderBy(asc(rentCharges.effectiveFrom))
+
+    const chargesByUnit = new Map<
+      number,
+      { id: number; amount: number; effectiveFrom: string }[]
+    >()
+    for (const charge of chargeRows) {
+      const entry = { id: charge.id, amount: charge.amount, effectiveFrom: charge.effectiveFrom }
+      const list = chargesByUnit.get(charge.unitId)
+      if (list) list.push(entry)
+      else chargesByUnit.set(charge.unitId, [entry])
+    }
 
     const paymentsByTenant = new Map<number, number>()
     for (const payment of paymentRows) {
@@ -273,7 +288,8 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
       const entry: ManageUnit = {
         id: unit.id,
         label: unit.label,
-        monthlyRent: currentRent(charges.get(unit.id) ?? [], todayMonth()),
+        monthlyRent: currentRent(chargesByUnit.get(unit.id) ?? [], todayMonth()),
+        charges: chargesByUnit.get(unit.id) ?? [],
         tenants: tenantsByUnit.get(unit.id) ?? [],
       }
       const list = unitsByProperty.get(unit.propertyId)
