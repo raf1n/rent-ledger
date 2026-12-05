@@ -45,7 +45,6 @@ async function seed(): Promise<void> {
       .values({
         propertyId,
         label: entry.label,
-        monthlyRent: entry.rent,
       })
       .returning()
 

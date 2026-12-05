@@ -15,6 +15,13 @@
       "when": 1796480085666,
       "tag": "0001_rent_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796480267788,
+      "tag": "0002_drop_units_monthly_rent",
+      "breakpoints": true
     }
   ]
 }

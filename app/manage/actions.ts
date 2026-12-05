@@ -91,7 +91,10 @@ export async function createUnit(
   })
   if (!result.ok) return { errors: result.errors }
 
-  const [unit] = await db.insert(units).values({ ...result.value, propertyId }).returning()
+  const [unit] = await db
+    .insert(units)
+    .values({ propertyId, label: result.value.label })
+    .returning()
   await db.insert(rentCharges).values({
     unitId: unit!.id,
     amount: result.value.monthlyRent,
@@ -135,7 +138,7 @@ export async function updateUnit(
       })
   }
 
-  await db.update(units).set(result.value).where(eq(units.id, id))
+  await db.update(units).set({ label: result.value.label }).where(eq(units.id, id))
   revalidateAll()
   redirect(`/manage/units/${id}`)
 }

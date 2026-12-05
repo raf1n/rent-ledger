@@ -18,12 +18,12 @@ async function seed(db: AppDb): Promise<Fixture> {
 
   const [upstairs] = await db
     .insert(units)
-    .values({ propertyId: building!.id, label: '২য় তলা', monthlyRent: 10000 })
+    .values({ propertyId: building!.id, label: '২য় তলা' })
     .returning()
 
   const [downstairs] = await db
     .insert(units)
-    .values({ propertyId: building!.id, label: 'নিচ তলা', monthlyRent: 8000 })
+    .values({ propertyId: building!.id, label: 'নিচ তলা' })
     .returning()
 
   await db.insert(rentCharges).values({ unitId: upstairs!.id, amount: 10000, effectiveFrom: '2026-01' })

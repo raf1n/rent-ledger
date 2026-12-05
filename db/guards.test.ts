@@ -25,7 +25,7 @@ describe('guards', () => {
       .returning()
     const [unit] = await db
       .insert(units)
-      .values({ propertyId: property!.id, label: '১', monthlyRent: 7500 })
+      .values({ propertyId: property!.id, label: '১' })
       .returning()
     const [tenant] = await db
       .insert(tenants)

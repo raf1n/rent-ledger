@@ -13,7 +13,6 @@ export const units = sqliteTable('units', {
     .notNull()
     .references(() => properties.id, { onDelete: 'restrict' }),
   label: text('label').notNull(),
-  monthlyRent: integer('monthly_rent').notNull(),
 })
 
 export const rentCharges = sqliteTable(
