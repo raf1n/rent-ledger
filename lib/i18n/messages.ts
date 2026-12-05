@@ -100,6 +100,7 @@ const bnMessages = {
   errorMoveOutBeforeMoveIn: 'ওঠার শেষ তারিখ ওঠার তারিখের আগে হতে পারে না',
   errorPaymentsOutsideTenancy: 'এই তারিখের বাইরে পেমেন্ট আছে, আগে সেগুলো ঠিক করুন',
   errorUnitOccupied: 'এই রুমে ইতিমধ্যে একজন ভাড়াটিয়া আছেন',
+  errorRentLockedMonth: 'এই মাসটি চলে যাওয়া ভাড়াটিয়ার হিসাবে আছে, এখন ভাড়া বদলানো যাবে না',
   errorNoteTooLong: 'নোট ২০০ অক্ষরের বেশি হতে পারে না',
   errorUnknown: 'কিছু একটা ভুল হয়েছে',
 
@@ -216,6 +217,7 @@ export const en: Dict = {
   errorMoveOutBeforeMoveIn: 'Move-out cannot be before move-in',
   errorPaymentsOutsideTenancy: 'Payments exist outside these dates; fix them first',
   errorUnitOccupied: 'This unit already has an active tenant',
+  errorRentLockedMonth: 'This month belongs to a tenant who moved out; rent cannot change here',
   errorNoteTooLong: 'Note cannot exceed 200 characters',
   errorUnknown: 'Something went wrong',
 

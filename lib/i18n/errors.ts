@@ -28,6 +28,8 @@ export function errorMessage(code: string | undefined, dict: Dict): string | nul
       return dict.errorPaymentsOutsideTenancy
     case 'unit_occupied':
       return dict.errorUnitOccupied
+    case 'rent_locked_month':
+      return dict.errorRentLockedMonth
     case 'note_too_long':
       return dict.errorNoteTooLong
     case 'has_children':

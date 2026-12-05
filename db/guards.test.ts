@@ -1,7 +1,13 @@
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { AppDb } from './client'
-import { hasActiveTenant, hasPayments, hasTenants, hasUnits } from './guards'
+import {
+  hasActiveTenant,
+  hasEndedTenancyAtOrAfter,
+  hasPayments,
+  hasTenants,
+  hasUnits,
+} from './guards'
 import { payments, properties, tenants, units } from './schema'
 import { makeTestDb } from './testing'
 
@@ -43,6 +49,16 @@ describe('guards', () => {
 
   it('ignores the tenant being edited', async () => {
     expect(await hasActiveTenant(db, unitId, activeTenantId)).toBe(false)
+  })
+
+  it('detects an ended tenancy covering the effective month', async () => {
+    await db
+      .update(tenants)
+      .set({ moveOutDate: '2026-11-20' })
+      .where(eq(tenants.id, activeTenantId))
+    expect(await hasEndedTenancyAtOrAfter(db, unitId, '2026-11')).toBe(true)
+    expect(await hasEndedTenancyAtOrAfter(db, unitId, '2026-10')).toBe(true)
+    expect(await hasEndedTenancyAtOrAfter(db, unitId, '2026-12')).toBe(false)
   })
 
   it('allows a unit whose only tenant moved out', async () => {

@@ -4,9 +4,16 @@ import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { db } from '@/db/client'
-import { hasActiveTenant, hasPayments, hasTenants, hasUnits } from '@/db/guards'
-import { payments, properties, tenants, units } from '@/db/schema'
-import { todayISO } from '@/lib/dates'
+import {
+  hasActiveTenant,
+  hasEndedTenancyAtOrAfter,
+  hasPayments,
+  hasTenants,
+  hasUnits,
+} from '@/db/guards'
+import { payments, properties, rentCharges, tenants, units } from '@/db/schema'
+import { currentMonth, todayISO } from '@/lib/dates'
+import { currentRent } from '@/lib/rent'
 import { requireSession } from '@/lib/session'
 import {
   paymentsOutsideTenancy,
@@ -84,7 +91,12 @@ export async function createUnit(
   })
   if (!result.ok) return { errors: result.errors }
 
-  await db.insert(units).values({ ...result.value, propertyId })
+  const [unit] = await db.insert(units).values({ ...result.value, propertyId }).returning()
+  await db.insert(rentCharges).values({
+    unitId: unit!.id,
+    amount: result.value.monthlyRent,
+    effectiveFrom: currentMonth(),
+  })
   revalidateAll()
   redirect(`/manage/properties/${propertyId}`)
 }
@@ -102,6 +114,26 @@ export async function updateUnit(
     monthlyRent: field(formData, 'monthlyRent'),
   })
   if (!result.ok) return { errors: result.errors }
+
+  const charges = await db
+    .select({ amount: rentCharges.amount, effectiveFrom: rentCharges.effectiveFrom })
+    .from(rentCharges)
+    .where(eq(rentCharges.unitId, id))
+  const current = currentRent(charges, currentMonth())
+
+  if (result.value.monthlyRent !== current) {
+    if (await hasEndedTenancyAtOrAfter(db, id, currentMonth())) {
+      return { errors: { monthlyRent: 'rent_locked_month' } }
+    }
+
+    await db
+      .insert(rentCharges)
+      .values({ unitId: id, amount: result.value.monthlyRent, effectiveFrom: currentMonth() })
+      .onConflictDoUpdate({
+        target: [rentCharges.unitId, rentCharges.effectiveFrom],
+        set: { amount: result.value.monthlyRent },
+      })
+  }
 
   await db.update(units).set(result.value).where(eq(units.id, id))
   revalidateAll()
