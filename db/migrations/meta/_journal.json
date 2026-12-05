@@ -8,6 +8,13 @@
       "when": 1796236598917,
       "tag": "0000_early_skullbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796480085666,
+      "tag": "0001_rent_charges",
+      "breakpoints": true
     }
   ]
 }

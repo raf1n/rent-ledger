@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { AppDb } from './client'
 import { makeQueries } from './queries'
-import { payments, properties, tenants, units } from './schema'
+import { payments, properties, rentCharges, tenants, units } from './schema'
 import { makeTestDb } from './testing'
 
 interface Fixture {
@@ -24,6 +24,11 @@ async function seed(db: AppDb): Promise<Fixture> {
     .insert(units)
     .values({ propertyId: building!.id, label: 'নিচ তলা', monthlyRent: 8000 })
     .returning()
+
+  await db.insert(rentCharges).values({ unitId: upstairs!.id, amount: 10000, effectiveFrom: '2026-01' })
+  await db
+    .insert(rentCharges)
+    .values({ unitId: downstairs!.id, amount: 8000, effectiveFrom: '2026-01' })
 
   const [rahima] = await db
     .insert(tenants)

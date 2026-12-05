@@ -1,7 +1,7 @@
 import { currentMonth } from '../lib/dates'
 import { seedRefusalReason } from '../lib/db-safety'
 import { db } from './client'
-import { payments, properties, tenants, units } from './schema'
+import { payments, properties, rentCharges, tenants, units } from './schema'
 
 const UNITS = [
   { property: 'টিন শেড', type: 'tin_shed' as const, label: '১', rent: 5500 },
@@ -48,6 +48,12 @@ async function seed(): Promise<void> {
         monthlyRent: entry.rent,
       })
       .returning()
+
+    await db.insert(rentCharges).values({
+      unitId: unit!.id,
+      amount: entry.rent,
+      effectiveFrom: currentMonth(),
+    })
 
     await db.insert(tenants).values({
       unitId: unit!.id,

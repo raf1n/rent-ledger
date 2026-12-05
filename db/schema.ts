@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const properties = sqliteTable('properties', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -15,6 +15,19 @@ export const units = sqliteTable('units', {
   label: text('label').notNull(),
   monthlyRent: integer('monthly_rent').notNull(),
 })
+
+export const rentCharges = sqliteTable(
+  'rent_charges',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    unitId: integer('unit_id')
+      .notNull()
+      .references(() => units.id, { onDelete: 'cascade' }),
+    amount: integer('amount').notNull(),
+    effectiveFrom: text('effective_from').notNull(),
+  },
+  (table) => [uniqueIndex('rent_charges_unit_effective_idx').on(table.unitId, table.effectiveFrom)],
+)
 
 export const tenants = sqliteTable('tenants', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -46,3 +59,4 @@ export type Property = typeof properties.$inferSelect
 export type Unit = typeof units.$inferSelect
 export type Tenant = typeof tenants.$inferSelect
 export type Payment = typeof payments.$inferSelect
+export type RentChargeRow = typeof rentCharges.$inferSelect
