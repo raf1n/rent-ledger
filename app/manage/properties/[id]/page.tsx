@@ -66,7 +66,7 @@ export default async function PropertyPage({
         ) : (
           <ul className="flex flex-col gap-2">
             {property.units.map((unit) => {
-              const vacant = !unit.tenants.some((tenant) => tenant.moveOutDate === null)
+              const active = unit.tenants.find((tenant) => tenant.moveOutDate === null)
               return (
                 <li key={unit.id}>
                   <Link
@@ -76,9 +76,7 @@ export default async function PropertyPage({
                     <div className="min-w-0">
                       <p className="truncate text-lg font-semibold">{unit.label}</p>
                       <p className="text-base text-gray-600">
-                        {vacant
-                          ? `${dict.vacant} · + ${dict.addTenant}`
-                          : `${dict.tenantCount}: ${formatCount(unit.tenants.length, lang)}`}
+                        {active ? active.name : `${dict.vacant} · + ${dict.addTenant}`}
                       </p>
                     </div>
                     <p className="text-base font-semibold">{formatTaka(unit.monthlyRent, lang)}</p>
