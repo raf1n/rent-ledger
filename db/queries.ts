@@ -1,5 +1,6 @@
 import { asc, eq } from 'drizzle-orm'
-import { todayISO } from '../lib/dates'
+import { monthOf, todayISO } from '../lib/dates'
+import { currentRent, rentForMonth, type RentCharge } from '../lib/rent'
 import {
   buildTenantLedger,
   sortByOverdue,
@@ -9,7 +10,7 @@ import {
   type LedgerSummary,
 } from '../lib/rent-ledger'
 import { db, type AppDb } from './client'
-import { payments, properties, tenants, units } from './schema'
+import { payments, properties, rentCharges, tenants, units } from './schema'
 
 export interface TenantOption {
   id: number
@@ -83,13 +84,13 @@ interface TenantRow {
   moveOutDate: string | null
   unitId: number
   unitLabel: string
-  monthlyRent: number
   propertyId: number
   propertyName: string
 }
 
 export function makeQueries(database: AppDb = db, fixedToday?: string) {
   const today = () => fixedToday ?? todayISO()
+  const todayMonth = () => monthOf(today())
 
   async function loadTenants(): Promise<TenantRow[]> {
     return database
@@ -101,7 +102,6 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
         moveOutDate: tenants.moveOutDate,
         unitId: units.id,
         unitLabel: units.label,
-        monthlyRent: units.monthlyRent,
         propertyId: properties.id,
         propertyName: properties.name,
       })
@@ -131,9 +131,27 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
     return grouped
   }
 
-  function ledgerFor(row: TenantRow, grouped: Map<number, LedgerPayment[]>) {
+  async function loadRentCharges(): Promise<Map<number, RentCharge[]>> {
+    const rows = await database.select().from(rentCharges)
+    const grouped = new Map<number, RentCharge[]>()
+
+    for (const row of rows) {
+      const charge: RentCharge = { amount: row.amount, effectiveFrom: row.effectiveFrom }
+      const list = grouped.get(row.unitId)
+      if (list) list.push(charge)
+      else grouped.set(row.unitId, [charge])
+    }
+
+    return grouped
+  }
+
+  function ledgerFor(
+    row: TenantRow,
+    grouped: Map<number, LedgerPayment[]>,
+    charges: Map<number, RentCharge[]>,
+  ) {
     const rows = buildTenantLedger({
-      monthlyRent: row.monthlyRent,
+      rentCharges: charges.get(row.unitId) ?? [],
       moveInDate: row.moveInDate,
       moveOutDate: row.moveOutDate,
       payments: grouped.get(row.tenantId) ?? [],
@@ -145,15 +163,16 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
   async function getDashboard(): Promise<DashboardEntry[]> {
     const tenantRows = await loadTenants()
     const grouped = await loadPayments()
+    const charges = await loadRentCharges()
 
     return tenantRows.map((row) => ({
       tenantId: row.tenantId,
       tenantName: row.tenantName,
       propertyName: row.propertyName,
       unitLabel: row.unitLabel,
-      monthlyRent: row.monthlyRent,
+      monthlyRent: currentRent(charges.get(row.unitId) ?? [], todayMonth()),
       moveOutDate: row.moveOutDate,
-      summary: ledgerFor(row, grouped).summary,
+      summary: ledgerFor(row, grouped, charges).summary,
     }))
   }
 
@@ -174,16 +193,20 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
   async function getTenantOptions(): Promise<TenantOption[]> {
     const tenantRows = await loadTenants()
     const grouped = await loadPayments()
+    const charges = await loadRentCharges()
 
     return tenantRows
-      .map((row) => ({ row, summary: ledgerFor(row, grouped).summary }))
+      .map((row) => ({ row, summary: ledgerFor(row, grouped, charges).summary }))
       .filter(({ row, summary }) => row.moveOutDate === null || summary.totalDue > 0)
       .map(({ row, summary }) => ({
         id: row.tenantId,
         name: row.tenantName,
         unitLabel: row.unitLabel,
         propertyName: row.propertyName,
-        monthlyRent: row.monthlyRent,
+        monthlyRent: rentForMonth(
+          charges.get(row.unitId) ?? [],
+          summary.oldestUnpaidMonth ?? todayMonth(),
+        ),
         moveInDate: row.moveInDate,
         moveOutDate: row.moveOutDate,
         oldestUnpaidMonth: summary.oldestUnpaidMonth,
@@ -196,7 +219,8 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
     if (!row) return null
 
     const grouped = await loadPayments()
-    const ledger = ledgerFor(row, grouped)
+    const charges = await loadRentCharges()
+    const ledger = ledgerFor(row, grouped, charges)
 
     return {
       tenantId: row.tenantId,
@@ -204,7 +228,7 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
       phone: row.phone,
       propertyName: row.propertyName,
       unitLabel: row.unitLabel,
-      monthlyRent: row.monthlyRent,
+      monthlyRent: currentRent(charges.get(row.unitId) ?? [], todayMonth()),
       moveInDate: row.moveInDate,
       moveOutDate: row.moveOutDate,
       rows: ledger.rows,
@@ -219,6 +243,7 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
     const paymentRows = await database
       .select({ tenantId: payments.tenantId })
       .from(payments)
+    const charges = await loadRentCharges()
 
     const paymentsByTenant = new Map<number, number>()
     for (const payment of paymentRows) {
@@ -245,7 +270,7 @@ export function makeQueries(database: AppDb = db, fixedToday?: string) {
       const entry: ManageUnit = {
         id: unit.id,
         label: unit.label,
-        monthlyRent: unit.monthlyRent,
+        monthlyRent: currentRent(charges.get(unit.id) ?? [], todayMonth()),
         tenants: tenantsByUnit.get(unit.id) ?? [],
       }
       const list = unitsByProperty.get(unit.propertyId)

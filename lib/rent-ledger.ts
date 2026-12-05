@@ -1,4 +1,5 @@
 import { compareMonths, monthOf, monthsBetween } from './dates'
+import { rentForMonth, type RentCharge } from './rent'
 
 export type MonthStatus = 'paid' | 'partial' | 'unpaid' | 'late'
 
@@ -22,7 +23,7 @@ export interface LedgerRow {
 }
 
 export interface LedgerInput {
-  monthlyRent: number
+  rentCharges: RentCharge[]
   moveInDate: string
   moveOutDate: string | null
   payments: LedgerPayment[]
@@ -126,11 +127,12 @@ export function buildTenantLedger(input: LedgerInput): LedgerRow[] {
   return months.map((month) => {
     const payments = paymentsByMonth.get(month) ?? []
     const paid = payments.reduce((sum, payment) => sum + payment.amount, 0)
-    const balance = Math.max(0, input.monthlyRent - paid)
+    const expected = rentForMonth(input.rentCharges, month)
+    const balance = Math.max(0, expected - paid)
 
     return {
       month,
-      expected: input.monthlyRent,
+      expected,
       paid,
       balance,
       paidOn: latestPaidOn(payments),

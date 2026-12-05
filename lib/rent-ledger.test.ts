@@ -15,7 +15,11 @@ const pay = (id: number, amount: number, forMonth: string, paidOn: string): Ledg
   note: null,
 })
 
-const base = { monthlyRent: 10000, moveInDate: '2026-10-01', moveOutDate: null }
+const base = {
+  rentCharges: [{ amount: 10000, effectiveFrom: '2026-01' }],
+  moveInDate: '2026-10-01',
+  moveOutDate: null,
+}
 
 describe('isPaymentLate', () => {
   it('flags October rent paid in December', () => {
@@ -139,11 +143,25 @@ describe('buildTenantLedger', () => {
       }),
     ).toEqual([])
   })
+
+  it('bills each month at the rent in effect for that month', () => {
+    const rows = buildTenantLedger({
+      rentCharges: [
+        { amount: 10000, effectiveFrom: '2026-01' },
+        { amount: 12000, effectiveFrom: '2026-12' },
+      ],
+      moveInDate: '2026-10-01',
+      moveOutDate: null,
+      payments: [],
+      today: '2026-12-02',
+    })
+    expect(rows.map((row) => row.expected)).toEqual([10000, 10000, 12000])
+  })
 })
 
 const rowsFor = (payments: LedgerPayment[], today = '2026-12-02') =>
   buildTenantLedger({
-    monthlyRent: 10000,
+    rentCharges: [{ amount: 10000, effectiveFrom: '2026-01' }],
     moveInDate: '2026-10-01',
     moveOutDate: null,
     payments,

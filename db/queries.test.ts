@@ -7,6 +7,7 @@ import { makeTestDb } from './testing'
 interface Fixture {
   rahimaId: number
   karimId: number
+  upstairsId: number
 }
 
 async function seed(db: AppDb): Promise<Fixture> {
@@ -71,7 +72,7 @@ async function seed(db: AppDb): Promise<Fixture> {
     note: null,
   })
 
-  return { rahimaId: rahima!.id, karimId: karim!.id }
+  return { rahimaId: rahima!.id, karimId: karim!.id, upstairsId: upstairs!.id }
 }
 
 describe('queries', () => {
@@ -126,6 +127,15 @@ describe('queries', () => {
       balance: 0,
       status: 'paid',
     })
+  })
+
+  it('bills each month at the rent in effect after a change', async () => {
+    await db
+      .insert(rentCharges)
+      .values({ unitId: ids.upstairsId, amount: 12000, effectiveFrom: '2026-11' })
+    const view = await makeQueries(db, '2026-12-02').getTenantLedger(ids.rahimaId)
+    expect(view!.rows.map((row) => row.expected)).toEqual([10000, 12000, 12000])
+    expect(view!.monthlyRent).toBe(12000)
   })
 
   it('keeps moved-out tenants in the tenant ledger', async () => {
