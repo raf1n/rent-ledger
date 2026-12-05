@@ -45,7 +45,12 @@ units
   id            integer, pk
   property_id   integer, fk -> properties.id
   label         text            -- e.g. "2nd Floor", "Room A"
-  monthly_rent  integer         -- in BDT
+
+rent_charges
+  id             integer, pk
+  unit_id        integer, fk -> units.id
+  amount         integer        -- BDT monthly rent from effective_from
+  effective_from text            -- "YYYY-MM"; effective-dated rent timeline
 
 tenants
   id            integer, pk
@@ -72,9 +77,10 @@ from its `paid_on` date. All "who owes what" logic is derived, not stored:
 - **Months owed** for a tenant = every calendar month from `move_in_date`
   (or `move_out_date` if set) to the current month, minus any month that
   has a `payments` row covering it via `for_month`.
-- **Outstanding balance** = for each owed month, `monthly_rent` minus the
-  sum of `payments.amount` where `for_month` matches that month (supports
-  partial payments).
+- **Outstanding balance** = for each owed month, the rent in effect for that
+  month (the latest `rent_charges` row with `effective_from` at or before it)
+  minus the sum of `payments.amount` where `for_month` matches that month
+  (supports partial payments).
 - **Late flag** = a payment where the month of `paid_on` is later than
   `for_month`.
 

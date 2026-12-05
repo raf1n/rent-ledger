@@ -93,16 +93,16 @@ reset — this is a two-person household app, not a multi-tenant service.
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build and serve |
-| `npm test` | Vitest suite (74 tests) |
+| `npm test` | Vitest suite (98 tests) |
 | `npm run lint` | ESLint flat config |
 | `npm run db:generate` | Generate a migration from `db/schema.ts` |
 | `npm run db:migrate` | Apply migrations to the configured database |
 | `npm run db:seed` | Wipe and insert the real unit structure (local only) |
 
-## Known limitation
+## Rent history
 
-`units.monthly_rent` is a single current value. If you raise a unit's rent,
-`npm run db:seed`'s history and any past months are recomputed at the new rent,
-so old fully-paid months can start showing a balance. Rent changes need a rent
-history table before they can be recorded honestly; until then, raise rent only
-for a new tenancy and treat the unit's old ledger as read-only history.
+Rent is an effective-dated timeline (`rent_charges`), not a single number on
+the unit. Changing a unit's rent adds a charge from the current month, so past
+months keep the rent they were actually billed at. A change that would reprice
+a month already covered by a tenancy that has ended is refused, protecting
+settled history.
